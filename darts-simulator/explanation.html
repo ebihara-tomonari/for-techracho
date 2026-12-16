@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ダーツで学ぶ確率と数値計算</title>
+<meta name="claude:search" content="ダーツ着弾確率・期待値シミュレーターの仕組みを、確率分布・正規分布・2次元正規分布とレイリー分布・逆関数・極座標・数値積分（中点則・台形則・シンプソン則）・モンテカルロ法・期待値の基礎から解説する高校生〜大学生向けの資料です。BULL率のスライダーやクリックできるダーツボード、誤差の比較グラフなど、動かして確かめる図が入っています。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1412);--ink:light-dark(#141a17,#e9eee9);--sub:light-dark(#53605a,#a7b3ad);--line:light-dark(#dde3df,#2a332e);--soft:light-dark(#f1f5f2,#161e1a);--red:light-dark(#c42330,#ff5c64);--green:light-dark(#176c3c,#52c785);--field:#0d2418;--gold:#ffcf3f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.85 "Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.25;margin:0}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:900;margin-bottom:16px}
+h3{font-size:19px;font-weight:700;margin:28px 0 8px}
+p{margin:0 0 14px;max-width:46em}
+.band{padding-block:clamp(36px,5vw,68px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.alt{background:var(--soft)}
+.wrap{max-width:1160px;margin:0 auto}
+.two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--red);margin-bottom:6px}
+.note{font-size:14px;color:var(--sub)}
+.key{border-left:5px solid var(--red);background:var(--soft);padding:14px 18px;border-radius:0 12px 12px 0;margin:18px 0;max-width:48em}
+.alt .key{background:var(--bg)}
+.key p:last-child{margin:0}
+.math{overflow-x:auto;padding:4px 0;margin:6px 0 14px}
+button{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}
+button.on{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}
+.tiles div{border-top:3px solid var(--ink);padding-top:6px;font-size:14px;color:var(--sub)}
+.tiles b{display:block;font-size:clamp(22px,2.8vw,30px);font-weight:900;color:var(--ink);line-height:1.2;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--sub);font-weight:700}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.cv{background:var(--field);border-radius:16px;padding:8px}
+canvas{display:block;width:100%;height:auto}
+svg{display:block;width:100%}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);white-space:nowrap}
+nav.toc a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:700;padding:6px 10px;border-radius:8px}
+nav.toc a:hover{background:var(--soft)}
+@media(max-width:900px){nav.toc{position:static}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+#hero{background:var(--field);color:#eef4ef}
+#hero .two{align-items:center}
+#hero h1{font-size:clamp(32px,4.4vw,50px);font-weight:900;line-height:1.1;margin-bottom:16px}
+#hero p{color:#cfe0d5}
+#hero button{border-color:#eef4ef;background:transparent;color:#eef4ef}
+#hero button:hover{background:rgba(255,255,255,.1)}
+#hero button.on{background:#eef4ef;color:var(--field)}
+#hero button:focus-visible,#hero input:focus-visible{outline-color:var(--gold)}
+#hero input[type=range]{accent-color:var(--gold)}
+#hero .tiles div{border-top-color:var(--gold);color:#bcd2c4}
+#hero .tiles b{color:#fff}
+#hero label{font-weight:700}
+#hero .note{color:#bcd2c4}
+#heroCv{background:#08180f}
+</style>
+<section class="band" id="hero">
+  <div class="wrap two">
+    <div>
+      <h1>ダーツで学ぶ確率と数値計算</h1>
+      <p>BULL率という1つの数字から、ボードのどこに何%刺さるか、1ラウンドで平均何点取れるかを計算できます。その裏側にある<strong>確率分布・正規分布・積分・期待値</strong>を、高校〜大学初年級の数学で順に解説します。</p>
+      <label for="hb">BULL率 <span id="hbV">40</span>%</label>
+      <input id="hb" class="bullIn" type="range" min="5" max="80" step="1" value="40">
+      <div class="btns" id="heroAims"></div>
+      <div class="tiles">
+        <div>ブレの大きさ σ<b id="hS">—</b></div>
+        <div>01スタッツ<b id="hE">—</b></div>
+        <div>クリケスタッツ<b id="hM">—</b></div>
+      </div>
+      <p class="note">ボードをクリックしても狙点を動かせます。黄色の十字が狙点、水色の点はブレの様子を示すために乱数で投げた500本です。数字は乱数を使わない計算で出しています。</p>
+    </div>
+    <div class="cv" id="heroCv"><canvas id="cHero" width="600" height="600" aria-label="ダーツボードと着弾の様子"></canvas></div>
+  </div>
+</section>
+
+<nav class="toc" aria-label="目次"><div class="scroll">
+  <a href="#flow">全体像</a><a href="#prob">確率分布</a><a href="#normal">正規分布</a><a href="#n2d">2次元とレイリー分布</a><a href="#step1">Step 1</a><a href="#step2">Step 2</a><a href="#step3">Step 3 積分</a><a href="#mc">乱数</a><a href="#ev">期待値</a><a href="#limits">前提と限界</a><a href="#sum">式のまとめ</a>
+</div></nav>
+
+<style>
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:8px}
+.flow div{border-top:5px solid var(--ink);padding-top:12px}
+.flow b{display:block;font-size:20px;margin-bottom:4px}
+.flow i{display:block;font-style:normal;font-size:13px;color:var(--red);font-weight:700;margin-bottom:4px}
+.flow span{display:block;font-size:15px;color:var(--sub);line-height:1.75}
+@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="flow">
+  <div class="wrap">
+    <h2>シミュレーターは3つのステップでできている</h2>
+    <div class="flow">
+      <div><i>数学：逆関数・2次元正規分布</i><b>Step 1　腕前を数字にする</b><span>BULL率から、狙いからのブレの大きさσ（シグマ）を逆算します。</span></div>
+      <div><i>数学：座標・極座標・三角関数</i><b>Step 2　狙う場所を決める</b><span>ボードを座標平面として扱い、狙点を (x, y) で表します。刺さった場所がどのエリアかも座標から判定します。</span></div>
+      <div><i>数学：積分・数値積分・期待値</i><b>Step 3　確率と期待値を計算する</b><span>各エリアに入る確率を数値積分で求め、それを使って平均点（期待値）を出します。</span></div>
+    </div>
+    <p style="margin-top:22px">この先では、まず道具になる数学（確率分布、正規分布、2次元の正規分布）を一般的な形で説明し、そのあとで各ステップに当てはめます。ダーツと関係ない例もときどき出てきますが、どれも考え方の土台です。</p>
+  </div>
+</section>
+
+<section class="band alt" id="prob">
+  <div class="wrap two">
+    <div>
+      <span class="tag">基礎 1</span>
+      <h2>確率分布：「どの値がどれくらい出やすいか」の地図</h2>
+      <p>サイコロの目のように、とりうる値がとびとびなら、各値の確率を表にできます（1〜6がそれぞれ 1/6）。これを<strong>離散的な確率分布</strong>と呼びます。</p>
+      <p>一方、ダーツが刺さる位置や身長のように、値が連続的に変わる量では、「ちょうど 152.000…mm に刺さる確率」は 0 です。そこで、<strong>ある範囲に入る確率</strong>で考えます。その範囲の確率を、曲線の下の<strong>面積</strong>として表すのが<strong>確率密度関数</strong> \(f(x)\) です。</p>
+      <div class="math">\[ P(a \le X \le b) = \int_a^b f(x)\,dx \]</div>
+      <div class="math">\[ \int_{-\infty}^{\infty} f(x)\,dx = 1 \]</div>
+      <p>全体の面積はちょうど 1（＝100%）です。「確率＝面積」というこの見方が、この資料の一番大事な土台です。Step 3 で使う「積分」は、この面積を求める操作にほかなりません。</p>
+      <div class="key"><p><strong>確率密度は確率そのものではありません。</strong>密度の値は 1 を超えることもあります。幅をかけて面積にして、はじめて確率になります。</p></div>
+    </div>
+    <div>
+      <svg id="sDens" height="260" aria-label="確率密度と面積"></svg>
+      <p class="note">曲線の下の色付き部分の面積が、X が a〜b に入る確率です。スライダーで範囲を動かせます。</p>
+      <label for="dA" style="font-weight:700">範囲 a〜b の中心：<span id="dAv">0.5</span></label>
+      <input id="dA" type="range" min="-2.5" max="2.5" step="0.05" value="0.5">
+      <div class="tiles"><div>この範囲の確率（面積）<b id="dP">—</b></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="normal">
+  <div class="wrap">
+    <span class="tag">基礎 2</span>
+    <h2>正規分布：小さなズレが積み重なると現れる釣り鐘</h2>
+    <div class="two">
+      <div>
+        <p>身長、測定誤差、試験の点数など、世の中には「真ん中に多く、両端に行くほど少ない」左右対称の分布がたくさんあります。その代表が<strong>正規分布</strong>です。平均 \(\mu\)（中心）と標準偏差 \(\sigma\)（広がり）の2つの数で形が決まります。</p>
+        <div class="math">\[ f(x) = \frac{1}{\sqrt{2\pi}\,\sigma}\exp\!\left(-\frac{(x-\mu)^2}{2\sigma^2}\right) \]</div>
+        <p>平均0・標準偏差1のものを<strong>標準正規分布</strong>と呼びます。どんな正規分布も、\(Z = (X-\mu)/\sigma\) と変換（標準化）すると標準正規分布になります。形は同じで、ずらして伸び縮みさせただけだからです。</p>
+        <p>平均から ±1σ、±2σ、±3σ の範囲に入る確率は、それぞれ約 68%、95%、99.7% です。右のボタンで面積を確かめられます。</p>
+        <h3>脱線：計算できそうで、式では計算できない</h3>
+        <p>「−1〜1 の面積」を求めるには \(e^{-x^2/2}\) を積分する必要があります。ところがこの関数の原始関数（不定積分）は、高校で習う関数（多項式・指数・対数・三角関数など）の組み合わせでは書けないことが証明されています。そこで <strong>誤差関数</strong> \(\mathrm{erf}\) という名前の関数を新しく定義して、近似式や数表で値を求めます。</p>
+        <div class="math">\[ \Phi(z) = P(Z \le z) = \tfrac12\left(1+\mathrm{erf}\!\left(\tfrac{z}{\sqrt2}\right)\right) \]</div>
+        <p>ところが次の章で見るように、<strong>2次元にすると、かえってきれいな式で計算できる</strong>ようになります。ダーツの計算はこの性質に助けられています。</p>
+      </div>
+      <div>
+        <svg id="sBell" height="250" aria-label="標準正規分布"></svg>
+        <div class="btns" id="kBtns"><button data-k="1" class="on">±1σ</button><button data-k="2">±2σ</button><button data-k="3">±3σ</button></div>
+        <div class="tiles"><div>この範囲に入る確率<b id="kP">—</b></div></div>
+        <h3>なぜ正規分布がよく現れるのか（中心極限定理）</h3>
+        <p>サイコロを n 個振った合計の分布を見てみましょう。1個なら平らですが、個数を増やすと釣り鐘形に近づきます。<strong>たくさんの小さな独立した要因が足し合わさると、元の分布の形によらず正規分布に近づく</strong>。これが中心極限定理です。ダーツのブレも、指・手首・肘・肩・リリースの瞬間など多くの小さなズレの合計なので、正規分布で近似するのは自然な発想です。</p>
+        <label for="nD" style="font-weight:700">サイコロの個数 n = <span id="nDv">3</span></label>
+        <input id="nD" type="range" min="1" max="12" step="1" value="3">
+        <svg id="sClt" height="220" aria-label="サイコロの合計の分布"></svg>
+        <p class="note">棒：合計の正確な確率。曲線：平均 3.5n、分散 35n/12 の正規分布。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="n2d">
+  <div class="wrap">
+    <span class="tag">基礎 3</span>
+    <h2>2次元の正規分布と、距離が従うレイリー分布</h2>
+    <div class="two">
+      <div>
+        <p>ダーツのずれは横 (x) と縦 (y) の2方向にあります。シミュレーターでは、<strong>x と y のずれがそれぞれ独立に、平均0・標準偏差σの正規分布に従う</strong>と仮定します。縦横のブレ方が同じ（等方的）という仮定です。2つの密度を掛け合わせると、次の2次元の密度になります。</p>
+        <div class="math">\[ f(x,y) = \frac{1}{2\pi\sigma^2}\exp\!\left(-\frac{x^2+y^2}{2\sigma^2}\right) \]</div>
+        <p>\(x^2+y^2 = r^2\) なので、密度は中心からの距離 \(r\) だけで決まります。等高線は同心円です。</p>
+        <h3>極座標に直すと積分が解ける</h3>
+        <p>「中心から半径 R の円に入る確率」を求めましょう。直交座標のままでは erf が出てきますが、極座標 \((r,\theta)\) に変えると面積要素が \(dx\,dy = r\,dr\,d\theta\) になり、余分に出てくる \(r\) のおかげで積分が解けます。</p>
+        <div class="math">\[ P(\text{距離} \le R) = \int_0^{2\pi}\!\!\int_0^{R} \frac{1}{2\pi\sigma^2} e^{-r^2/2\sigma^2}\, r\,dr\,d\theta = 1 - e^{-R^2/2\sigma^2} \]</div>
+        <p>この式は Step 1 と Step 3 の両方で主役になります。ちなみに同じ変形を使うと、有名なガウス積分 \(\int_{-\infty}^{\infty} e^{-x^2}dx = \sqrt{\pi}\) も証明できます。</p>
+        <h3>距離の分布はレイリー分布</h3>
+        <p>上の式を R で微分すると、距離 r の確率密度が得られます。これを<strong>レイリー分布</strong>と呼びます。</p>
+        <div class="math">\[ g(r) = \frac{r}{\sigma^2}\, e^{-r^2/2\sigma^2} \quad (r \ge 0) \]</div>
+        <p>x・y 方向のずれは正規分布ですが、<strong>距離は正規分布ではありません</strong>。距離はマイナスにならず、ちょうど中心付近（r≒0）はかえって少なくなります。中心の周りの「面積」が小さいからです。最頻値は σ、中央値は約 1.177σ、平均は約 1.253σ です。</p>
+        <div class="key"><p><strong>1次元と2次元の違いに注意。</strong>1次元では ±1σ に68%入りますが、2次元で半径1σの円に入るのは \(1-e^{-1/2}\) ≒ 39% だけです。半径2σで約86%、3σで約99%です。</p></div>
+      </div>
+      <div>
+        <div class="cv"><canvas id="c2d" width="520" height="520" aria-label="2次元正規分布の散布図"></canvas></div>
+        <div class="btns"><button id="b2d">3000本投げ直す</button></div>
+        <div class="scroll"><table>
+          <thead><tr><th>円の半径</th><th>理論値</th><th>この3000本</th></tr></thead>
+          <tbody id="t2d"></tbody>
+        </table></div>
+        <svg id="sRay" height="200" aria-label="距離のヒストグラムとレイリー分布" style="margin-top:14px"></svg>
+        <p class="note">棒：3000本の「中心からの距離」のヒストグラム。曲線：レイリー分布の密度。σを1とした単位。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="step1">
+  <div class="wrap">
+    <span class="tag">Step 1</span>
+    <h2>BULL率からσを逆算する</h2>
+    <div class="two">
+      <div>
+        <p>BULLを狙ったときのBULL率 \(p\) は、「狙点から半径 \(R_B\)（ブルの半径）の円に入る確率」です。前の章の式にそのまま当てはまります。</p>
+        <div class="math">\[ p = 1 - e^{-R_B^2/2\sigma^2} \]</div>
+        <p>知りたいのは σ なので、この式を σ について解きます（逆関数を求める操作です）。両辺を整理して対数をとると次のようになります。</p>
+        <div class="math">\[ \sigma = \frac{R_B}{\sqrt{-2\ln(1-p)}} \]</div>
+        <p>BULL率 40%、ブル半径 20.5mm なら \(\sigma = 20.5/\sqrt{-2\ln 0.6} \approx 20.28\) mm です。BULL率が上がると分母が大きくなり、σ は小さくなります。</p>
+        <h3>答え合わせに使える「予想インナー率」</h3>
+        <p>求めた σ で、インナー（半径 \(R_I\)）に入る確率も計算できます。式を変形すると σ が消えて、BULL率と半径の比だけで決まります。</p>
+        <div class="math">\[ p_{\text{inner}} = 1 - (1-p)^{(R_I/R_B)^2} \]</div>
+        <p>実際のインナー率とこの予想が近ければ、正規分布の仮定はおおむね合っています。大きく違うなら、ブレ方が正規分布とは違う形をしているサインです。</p>
+      </div>
+      <div>
+        <label for="s1b" style="font-weight:700">BULL率 <span id="s1bV">40</span>%</label>
+        <input id="s1b" class="bullIn" type="range" min="5" max="80" step="1" value="40">
+        <div class="tiles">
+          <div>σ<b id="s1s">—</b></div>
+          <div>半分が入る円の半径<b id="s1m">—</b></div>
+          <div>9割が入る円の半径<b id="s1n">—</b></div>
+          <div>予想インナー率<b id="s1i">—</b></div>
+        </div>
+        <h3>使っているボード寸法（ソフトダーツ・半径mm）</h3>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>エリア</th><th>半径</th><th>出典</th></tr></thead>
+          <tbody>
+            <tr><td>インナーブル</td><td>0〜7.5</td><td>DARTSLIVE公表値（直径約15mm）</td></tr>
+            <tr><td>アウターブル</td><td>7.5〜20.5</td><td>DARTSLIVE公表値（直径約41mm）</td></tr>
+            <tr><td>トリプル</td><td>105〜124</td><td>特開2010-220996 記載の一般的な寸法</td></tr>
+            <tr><td>ダブル</td><td>177〜197</td><td>同上</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">ソフトダーツのボードには国際的な統一規格がなく、資料によってブルの大きさが違います（特許文献では直径44mm・16mm）。ブル半径が変わると σ も変わるので、BULL率を記録した機種に合わせることが大切です。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="step2">
+  <div class="wrap">
+    <span class="tag">Step 2</span>
+    <h2>ボードを座標平面として扱う</h2>
+    <div class="two">
+      <div>
+        <p>ボードの中心を原点、右を x の正、上を y の正とする座標を置きます（単位 mm）。狙点も刺さった位置も、すべて (x, y) で表します。</p>
+        <p>ダーツボードは<strong>同心円（リング）</strong>と<strong>18°ずつの扇形（セクター）</strong>でできているので、どのエリアかを判定するには<strong>極座標</strong>が便利です。</p>
+        <ul>
+          <li><strong>距離</strong> \(r = \sqrt{x^2+y^2}\)：どのリングか（インナー、アウターブル、S内側、T、S外側、D、ボード外）を決めます。</li>
+          <li><strong>角度</strong> \(\theta\)：どのナンバーかを決めます。ここでは<strong>真上を0°として時計回り</strong>に測ります。数学の教科書（x軸から反時計回り）とは基準が違うので、\(\theta = \mathrm{atan2}(x, y)\) のように引数の順番を入れ替えて計算します。</li>
+        </ul>
+        <p>20 は真上のセクターで、角度 −9°〜+9° を占めます。そこで 9° 足してから 18° で割り、小数点以下を切り捨てると、上から時計回りに何番目のセクターか（0〜19）が出ます。</p>
+        <div class="math">\[ k = \left\lfloor \frac{(\theta + 9^\circ) \bmod 360^\circ}{18^\circ} \right\rfloor ,\qquad \text{ナンバー} = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5]_k \]</div>
+        <p>逆に、プリセットの狙点はリングの中央の半径 \(r\) とセクターの中心角 \(\theta\) から \(x = r\sin\theta,\ y = r\cos\theta\) で作ります。たとえば 20T はトリプルの中央 \(r=(105+124)/2=114.5\)、\(\theta = 0^\circ\) なので (0, 114.5) です。</p>
+      </div>
+      <div>
+        <div class="cv"><canvas id="cS2" width="520" height="520" aria-label="クリックで座標を判定するボード"></canvas></div>
+        <p class="note">ボードをクリックすると、その点の判定の手順が下に出ます。クリックした点はページ上部と下の章の狙点にもなります。</p>
+        <div id="s2out" class="key" style="font-variant-numeric:tabular-nums"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#cvg{height:300px}
+.rules td:first-child{font-weight:700}
+</style>
+<section class="band" id="step3">
+  <div class="wrap">
+    <span class="tag">Step 3</span>
+    <h2>確率を求める＝積分する。式で解けないなら数値積分</h2>
+    <p>狙点を \((a_x, a_y)\) とすると、エリア A（たとえば 20T）に入る確率は、2次元の密度をエリア A の上で積分した値です。</p>
+    <div class="math">\[ P(A) = \iint_A \frac{1}{2\pi\sigma^2}\exp\!\left(-\frac{(x-a_x)^2+(y-a_y)^2}{2\sigma^2}\right)dx\,dy \]</div>
+    <p>BULL狙いでBULLに入る確率なら、円の中心と狙点が一致するので Step 1 の式で解けます。でも 20T を狙ったときの 20T は「中心からずれた位置にある、扇形の細い帯」です。この形では式で解くことができず、<strong>数値積分</strong>（コンピュータで近似的に面積を足し合わせる方法）が必要になります。</p>
+
+    <h3>数値積分の基本：区切って足す</h3>
+    <div class="two">
+      <div>
+        <p>1次元の積分 \(\int_a^b f(x)\,dx\) を、幅 h の小区間 n 個に区切って近似する代表的な方法が3つあります。</p>
+        <ul>
+          <li><strong>中点則</strong>：各小区間の<strong>真ん中</strong>の値 × 幅。長方形で近似します。</li>
+          <li><strong>台形則</strong>：両端の値を結んだ<strong>台形</strong>で近似します。</li>
+          <li><strong>シンプソン則</strong>：3点を通る<strong>放物線</strong>で近似します。</li>
+        </ul>
+        <p>関数がなめらかなら、誤差は中点則・台形則がおよそ \(h^2\) に比例し、シンプソン則は \(h^4\) に比例して小さくなります。右の上の表（標準正規分布の −1〜1 の面積）では、シンプソン則が圧倒的に正確です。</p>
+        <p>ところが、ダーツで積分するのは「エリアの中なら1、外なら0」という<strong>境目で値が飛ぶ関数</strong>です。右の下の表のように、こういう関数ではシンプソン則でも誤差はほぼ h に比例してしか減らず、高精度な公式の利点が消えます。誤差の大部分は「境目をまたぐ小区間」で生じるからです。</p>
+      </div>
+      <div>
+        <p style="font-weight:700;margin-bottom:4px">なめらかな関数：\(\int_{-1}^{1}\varphi(x)\,dx\)（真の値 0.682689…）の誤差</p>
+        <div class="scroll"><table class="rules" id="tSmooth"></table></div>
+        <p style="font-weight:700;margin:18px 0 4px">値が飛ぶ関数：\(\int_0^1 \mathbf{1}[x<1/3]\,dx\)（真の値 1/3）の誤差</p>
+        <div class="scroll"><table class="rules" id="tStep"></table></div>
+        <p class="note">n は小区間の数。表の値はページを開いたときにその場で計算しています。</p>
+      </div>
+    </div>
+
+    <h3>シミュレーターの方法：確率が等しくなるように区切って中点則</h3>
+    <div class="two">
+      <div>
+        <p>シミュレーターは、マス目を四角く区切るのではなく、<strong>変数変換</strong>をしてから中点則を使っています。</p>
+        <p><strong>① 半径方向を「累積確率」に置き換える。</strong>狙点からの距離 r を、「その距離以内に入る確率」\(q = 1 - e^{-r^2/2\sigma^2}\) に変換します。q は 0〜1 の値で、逆に解くと次の式になります。</p>
+        <div class="math">\[ r(q) = \sigma\sqrt{-2\ln(1-q)} \]</div>
+        <p><strong>② 変換後は密度が一様になる。</strong>q と角度 θ の空間では、どこも同じ密度になります。確率の計算が「点を数えて割る」だけの問題に変わります。</p>
+        <div class="math">\[ P(A) = \int_0^1\!\!\int_0^{2\pi} \mathbf{1}_A\big(\text{点}(q,\theta)\big)\,\frac{d\theta}{2\pi}\,dq \;\approx\; \frac{1}{N_r N_\theta}\sum_{i=0}^{N_r-1}\sum_{j=0}^{N_\theta-1} \mathbf{1}_A(\text{点}_{ij}) \]</div>
+        <p><strong>③ 中点則で点を置く。</strong>q を \(N_r = 300\) 等分した各区間の中点 \(q_i = (i+0.5)/300\) に対応する半径を取り、角度は \(N_\theta = 360\) 等分（1°刻み）にします。半径ごとに角度の出発点を少しずつずらし、点がセクターの境界線にそろって並ぶのを避けます。できる 108,000 点はどれも確率 1/108,000 を受け持ちます。</p>
+        <p>極座標を使う理由は2つです。1つは、距離の累積確率が exp だけの厳密な式で書けて、erf の近似がいらないこと。もう1つは、ボードのエリア自体が同心円と扇形でできていることです。</p>
+      </div>
+      <div>
+        <div class="cv"><canvas id="cGrid" width="520" height="520" aria-label="等確率の極座標格子"></canvas></div>
+        <label for="gN" style="font-weight:700;display:block;margin-top:10px">半径方向の分割数 N<sub>r</sub> = <span id="gNv">12</span>（角度方向 N<sub>θ</sub> = <span id="gTv">36</span>）</label>
+        <input id="gN" type="range" min="4" max="40" step="1" value="12">
+        <p id="gOut" class="note"></p>
+      </div>
+    </div>
+
+    <h3>精度の比較：同じ点数ならモンテカルロより約10倍正確</h3>
+    <p>ランダムに点を打つモンテカルロ法（次の章）と、この格子の中点則で、点数を増やしたときの誤差を比べます。対象は現在の狙点で「狙ったエリアに入る確率」です。正解は 1000×1000 点の格子で計算した値を使っています。</p>
+    <svg id="cvg" aria-label="点数と誤差の比較グラフ"></svg>
+    <div class="btns"><button id="bCvg">比較を計算し直す</button></div>
+    <p id="cvgTxt" class="note"></p>
+  </div>
+</section>
+
+<section class="band alt" id="mc">
+  <div class="wrap two">
+    <div>
+      <span class="tag">モンテカルロ法と乱数</span>
+      <h2>乱数で投げて数える方法と、その誤差</h2>
+      <p><strong>モンテカルロ法</strong>は、乱数で「仮想のダーツ」を何本も投げ、エリアに入った割合で確率を見積もる方法です。<strong>大数の法則</strong>により、本数 N を増やすと割合は本当の確率 p に近づきます。ただし近づき方はゆっくりで、典型的な誤差（標準誤差）は次の大きさです。</p>
+      <div class="math">\[ \mathrm{SE} = \sqrt{\frac{p(1-p)}{N}} \]</div>
+      <p>誤差を10分の1にするには、本数を100倍にする必要があります。シミュレーターでは、1投ボタン・水色の点・照合用の「モンテカルロで検証」だけでこの方法を使っています。</p>
+      <h3>一様乱数から正規分布の乱数を作る（逆関数法）</h3>
+      <p>コンピュータが直接出せるのは、0〜1 の間に均等に散らばる<strong>一様乱数</strong>です。これを Step 3 の式 \(r(q)\) に入れると、レイリー分布に従う距離が作れます。角度は一様乱数に 2π を掛けるだけです。</p>
+      <div class="math">\[ U, V \sim \text{一様}(0,1) \;\Rightarrow\; r = \sigma\sqrt{-2\ln(1-U)},\quad \theta = 2\pi V \]</div>
+      <div class="math">\[ (x, y) = (r\sin\theta,\ r\cos\theta) \]</div>
+      <p>こうして作った (x, y) は、それぞれ正規分布に従います。累積分布の逆関数に一様乱数を入れるこの方法を<strong>逆関数法</strong>と呼び、正規乱数を作る有名な<strong>ボックス＝ミュラー法</strong>と本質的に同じものです。</p>
+      <p class="note">コンピュータの乱数は、決まった計算手順で作る「疑似乱数」です。それでも十分にでたらめに見えるので、シミュレーションには問題なく使えます。</p>
+    </div>
+    <div>
+      <div class="btns"><button id="bRnd">乱数を1組引いて投げる</button></div>
+      <div id="rndOut" class="key" style="font-variant-numeric:tabular-nums">ボタンを押すと、乱数がずれに変わる手順が表示されます。</div>
+      <div class="cv"><canvas id="cRnd" width="520" height="520" aria-label="乱数で投げた着弾点"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.evb{display:grid;gap:8px;margin:14px 0;max-width:780px}
+.evb div{display:grid;grid-template-columns:9em minmax(0,1fr) 11em;gap:10px;align-items:center;font-size:15px}
+.evb i{display:block;height:16px;background:var(--red);border-radius:4px}
+.evb span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.evb .tot{border-top:2px solid var(--ink);padding-top:8px;font-weight:900}
+@media(max-width:560px){.evb div{grid-template-columns:7em minmax(0,1fr) 8.5em;font-size:13.5px}}
+.nb{border-collapse:collapse;width:auto}
+.nb td{border:1px solid var(--line);text-align:center;padding:8px 10px;min-width:92px}
+.nb td span{display:block;font-size:13px;color:var(--sub)}
+.nb td b{font-variant-numeric:tabular-nums}
+.nb td.aim{outline:3px solid var(--gold);outline-offset:-3px;background:color-mix(in srgb,var(--gold) 18%,transparent)}
+</style>
+<section class="band" id="ev">
+  <div class="wrap">
+    <span class="tag">期待値</span>
+    <h2>期待値：たくさん投げたときの1投あたりの平均</h2>
+    <div class="two">
+      <div>
+        <p>1投の得点 S は、どこに刺さるかで決まる確率変数です。その<strong>期待値</strong>は「とりうる値 × その確率」の合計です。</p>
+        <div class="math">\[ E[S] = \sum_{s} s \cdot P(S = s) \]</div>
+        <p>期待値には<strong>線形性</strong> \(E[S_1+S_2+S_3] = E[S_1]+E[S_2]+E[S_3]\) があります。3投とも同じ狙い・同じ腕前なら、1ラウンド（3投）の期待値は1投の3倍です。この性質は3投が互いに影響し合っていても成り立ちます。</p>
+        <ul>
+          <li><strong>01スタッツ</strong>：得点の期待値 × 3。ブルは標準で両方50点（ファットブル）として計算します。</li>
+          <li><strong>クリケスタッツ</strong>：狙ったナンバーのマーク数（S=1、D=2、T=3。BULLはインナー2・アウター1）の期待値 × 3。</li>
+        </ul>
+        <p>右は現在の狙点での内訳です。期待値への寄与（点数×確率）が大きい順に並べています。</p>
+        <h3>狙ったエリアと周囲8エリア</h3>
+        <p>シミュレーターの表と同じく、狙ったエリア（黄枠）を中心に、外側を上・時計回り側を右にして周囲のエリアの確率を並べています。どちらにずれやすいかがひと目でわかります。</p>
+      </div>
+      <div>
+        <div class="tiles"><div>現在の狙点<b id="evAim">—</b></div><div>01スタッツ<b id="evE">—</b></div><div>クリケスタッツ<b id="evM">—</b></div></div>
+        <div class="evb" id="evBars"></div>
+        <div class="scroll"><table class="nb" id="evNb"></table></div>
+        <p class="note" id="evNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="limits">
+  <div class="wrap">
+    <h2>このモデルの前提と限界</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>前提</th><th>内容</th><th>崩れるとどうなるか</th></tr></thead>
+      <tbody>
+        <tr><td>正規分布</td><td>x・y のずれがそれぞれ正規分布に従う</td><td>「たまに大きく外れる」人は、遠くのエリアの確率を低く見積もります。予想インナー率と実際の値を比べて確かめられます。</td></tr>
+        <tr><td>等方性</td><td>縦と横のブレの大きさが同じ</td><td>縦ブレが大きい人は、20T のような横長の帯を外す確率が実際より低く出ます。</td></tr>
+        <tr><td>バイアスなし</td><td>ずれの平均が狙点そのもの（いつも同じ方向にずれる癖がない）</td><td>癖がある人は、狙点を補正して入力する必要があります。</td></tr>
+        <tr><td>どこを狙っても同じσ</td><td>BULL を狙ったときのブレを、20T などにもそのまま使う</td><td>狙う場所によってフォームが変わる人には合いません。</td></tr>
+        <tr><td>外挿</td><td>σ の手がかりはブル（半径20.5mm以内）のデータだけ</td><td>100mm 以上離れたトリプル・ダブル付近の値は推測です。実際に20Tを狙った記録（300投ほど）と比べるのが確実です。</td></tr>
+        <tr><td>3投の独立・同一</td><td>3投とも同じ分布で、先に刺さったダーツの影響はない</td><td>ダーツ同士がぶつかる効果や、クリケットでナンバーを閉じた後の余りは考慮していません。</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" id="sum">
+  <div class="wrap">
+    <h2>式のまとめ</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>用途</th><th>式</th><th>出てくる章</th></tr></thead>
+      <tbody>
+        <tr><td>円に入る確率</td><td>\(P(\text{距離}\le R) = 1-e^{-R^2/2\sigma^2}\)</td><td>2次元とレイリー分布</td></tr>
+        <tr><td>BULL率から σ</td><td>\(\sigma = R_B/\sqrt{-2\ln(1-p)}\)</td><td>Step 1</td></tr>
+        <tr><td>予想インナー率</td><td>\(p_{\text{inner}} = 1-(1-p)^{(R_I/R_B)^2}\)</td><td>Step 1</td></tr>
+        <tr><td>ナンバーの判定</td><td>\(k = \lfloor ((\theta+9^\circ) \bmod 360^\circ)/18^\circ \rfloor\)</td><td>Step 2</td></tr>
+        <tr><td>累積確率から距離</td><td>\(r(q) = \sigma\sqrt{-2\ln(1-q)}\)</td><td>Step 3・乱数</td></tr>
+        <tr><td>中点則（等確率格子）</td><td>\(P(A) \approx \frac{1}{N_rN_\theta}\sum_{i,j}\mathbf{1}_A(\text{点}_{ij})\)、\(q_i=(i+0.5)/N_r\)</td><td>Step 3</td></tr>
+        <tr><td>モンテカルロの誤差</td><td>\(\mathrm{SE} = \sqrt{p(1-p)/N}\)</td><td>乱数</td></tr>
+        <tr><td>期待値</td><td>\(E[S] = \sum_s s\,P(S=s)\)、3投合計は \(3E[S]\)</td><td>期待値</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const D={ri:7.5,rb:20.5,ti:105,to:124,di:177,dout:197};
+const SEC=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+const RN=['インナーブル','アウターブル','S内側','T','S外側','D','アウトボード'];
+const CRICKET=[20,19,18,17,16,15];
+const S={bull:40,aim:{x:0,y:114.5,label:'20T'}};
+const pc=(v,d=1)=>(v*100).toFixed(d)+'%';
+const sigma=()=>D.rb/Math.sqrt(-2*Math.log(1-S.bull/100));
+
+// ---- 判定 ----
+function sec(x,y){let d=Math.atan2(x,y)*180/Math.PI;if(d<0)d+=360;return Math.floor(((d+9)%360)/18)}
+function area(x,y){
+  const r=Math.hypot(x,y),k=sec(x,y);
+  const ring=r<=D.ri?0:r<=D.rb?1:r>D.dout?6:(r>=D.ti&&r<=D.to)?3:r>=D.di?5:r<D.ti?2:4;
+  return{ring,k,n:SEC[k]};
+}
+function aname(a){return a.ring<=1?RN[a.ring]:a.n+RN[a.ring]}
+function score(a){return a.ring<=1?50:a.ring===3?3*a.n:a.ring===5?2*a.n:a.ring===6?0:a.n}
+function target(a){return a.ring<=1?'BULL':a.ring===6?null:a.n}
+function marks(a,t){if(t==='BULL')return a.ring===0?2:a.ring===1?1:0;if(t===null||a.n!==t)return 0;return a.ring===3?3:a.ring===5?2:(a.ring===2||a.ring===4)?1:0}
+
+// ---- 等確率極座標格子（中点則） ----
+function grid(s,nr,nt){
+  const dx=new Float64Array(nr*nt),dy=new Float64Array(nr*nt);let m=0;
+  for(let i=0;i<nr;i++){const r=s*Math.sqrt(-2*Math.log(1-(i+.5)/nr)),ph=(i*.6180339887498949)%1;
+    for(let j=0;j<nt;j++){const t=2*Math.PI*(j+ph)/nt;dx[m]=r*Math.sin(t);dy[m]=r*Math.cos(t);m++}}
+  return{dx,dy,n:nr*nt};
+}
+function sample(s){const r=s*Math.sqrt(-2*Math.log(1-Math.random())),t=2*Math.PI*Math.random();return[r*Math.sin(t),r*Math.cos(t)]}
+let G=null,Gs=0;
+function stats(){
+  const s=sigma();if(!G||Gs!==s){G=grid(s,300,360);Gs=s}
+  const A=S.aim,t=target(area(A.x,A.y));
+  const P=Array.from({length:7},()=>new Float64Array(20));
+  const byName=new Map();let ev=0,mk=0;
+  for(let i=0;i<G.n;i++){
+    const a=area(A.x+G.dx[i],A.y+G.dy[i]);P[a.ring][a.k]++;
+    const sc=score(a);ev+=sc;mk+=marks(a,t);
+    const nm=aname(a);const o=byName.get(nm)||{s:sc,c:0};o.c++;byName.set(nm,o);
+  }
+  for(const row of P)for(let k=0;k<20;k++)row[k]/=G.n;
+  return{t,P,ev:ev/G.n,mk:mk/G.n,byName,n:G.n};
+}
+
+// ---- ボード描画 ----
+function fit(cv){const w=cv.clientWidth;if(!w)return;const d=Math.min(2,devicePixelRatio||1),px=Math.round(w*d);if(cv.width!==px){cv.width=px;cv.height=px}}
+function board(cv,view,extra){
+  const c=cv.getContext('2d'),W=cv.width,sc=W/(2*view.half);
+  const P=(x,y)=>[W/2+(x-view.cx)*sc,W/2-(y-view.cy)*sc];const[ox,oy]=P(0,0);
+  c.fillStyle='#08180f';c.fillRect(0,0,W,W);
+  c.beginPath();c.arc(ox,oy,(D.dout+18)*sc,0,7);c.fillStyle='#151515';c.fill();
+  const ring=(r0,r1,a0,a1,col)=>{c.beginPath();c.arc(ox,oy,r1*sc,a0,a1);c.arc(ox,oy,r0*sc,a1,a0,true);c.closePath();c.fillStyle=col;c.fill()};
+  for(let i=0;i<20;i++){const a0=(-99+i*18)*Math.PI/180,a1=a0+18*Math.PI/180,e=i%2===0,sC=e?'#1d1d1d':'#e9dfc6',rC=e?'#c42330':'#16823f';
+    ring(D.rb,D.ti,a0,a1,sC);ring(D.ti,D.to,a0,a1,rC);ring(D.to,D.di,a0,a1,sC);ring(D.di,D.dout,a0,a1,rC)}
+  c.beginPath();c.arc(ox,oy,D.rb*sc,0,7);c.fillStyle='#16823f';c.fill();
+  c.beginPath();c.arc(ox,oy,D.ri*sc,0,7);c.fillStyle='#c42330';c.fill();
+  if(view.labels){c.fillStyle='#eef4ef';c.font=`700 ${Math.round(W/32)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';
+    for(let i=0;i<20;i++){const a=i*18*Math.PI/180,[lx,ly]=P(Math.sin(a)*(D.dout+10),Math.cos(a)*(D.dout+10));c.fillText(SEC[i],lx,ly)}}
+  extra&&extra(c,P,sc,W);
+}
+function cross(c,P,x,y,W){const[px,py]=P(x,y),s=W/45;c.strokeStyle='#ffcf3f';c.lineWidth=Math.max(2,W/220);c.beginPath();c.moveTo(px-s,py);c.lineTo(px+s,py);c.moveTo(px,py-s);c.lineTo(px,py+s);c.stroke()}
+function toMm(cv,ev,view){const b=cv.getBoundingClientRect();const sc=b.width/(2*view.half);return{x:(ev.clientX-b.left-b.width/2)/sc+view.cx,y:-(ev.clientY-b.top-b.height/2)/sc+view.cy}}
+const FULL={cx:0,cy:0,half:D.dout+34,labels:true};
+
+// ---- ヒーロー ----
+// ナンバー n・半径 r の点の座標（θ はそのセクターの中心角、真上から時計回り）
+function at(n,r){const t=SEC.indexOf(n)*18*Math.PI/180;return[r*Math.sin(t),r*Math.cos(t)]}
+const TMID=(D.ti+D.to)/2,SOMID=(D.to+D.di)/2,DMID=(D.di+D.dout)/2;
+const AIMS=[['BULL',0,0],['20T',...at(20,TMID)],['20S外側',...at(20,SOMID)],['20D',...at(20,DMID)],['19T',...at(19,TMID)],['7T',...at(7,TMID)]];
+$('heroAims').innerHTML=AIMS.map((a,i)=>`<button data-i="${i}">${a[0]}</button>`).join('');
+$('heroAims').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=AIMS[+b.dataset.i];setAim(+a[1].toFixed(1),+a[2].toFixed(1),a[0])});
+let dots=[];
+function heroDraw(){
+  const cv=$('cHero');board(cv,FULL,(c,P,sc,W)=>{
+    for(const[x,y]of dots){const[px,py]=P(x,y);c.beginPath();c.arc(px,py,Math.max(2,W/260),0,7);c.fillStyle='rgba(110,210,255,.7)';c.fill()}
+    cross(c,P,S.aim.x,S.aim.y,W);
+  });
+}
+$('cHero').addEventListener('click',e=>{const p=toMm($('cHero'),e,FULL);setAim(+p.x.toFixed(1),+p.y.toFixed(1),null)});
+
+function setAim(x,y,label){S.aim={x,y,label:label||aname(area(x,y))};update()}
+document.querySelectorAll('.bullIn').forEach(el=>el.addEventListener('input',()=>{S.bull=+el.value;update()}));
+
+let lastStats=null;
+function update(){
+  document.querySelectorAll('.bullIn').forEach(el=>{if(+el.value!==S.bull)el.value=S.bull});
+  $('hbV').textContent=$('s1bV').textContent=S.bull;
+  const s=sigma(),st=stats();lastStats=st;
+  dots=[];for(let i=0;i<500;i++){const[dx,dy]=sample(s);dots.push([S.aim.x+dx,S.aim.y+dy])}
+  const ck=st.t==='BULL'||CRICKET.includes(st.t);
+  $('hS').textContent=s.toFixed(2)+'mm';$('hE').textContent=(st.ev*3).toFixed(2);$('hM').textContent=ck?(st.mk*3).toFixed(2):'—';
+  document.querySelectorAll('#heroAims button').forEach(b=>b.classList.toggle('on',AIMS[+b.dataset.i][0]===S.aim.label));
+  heroDraw();step1();step2Draw();gridDraw();evDraw();
+}
+
+// ---- 基礎1：密度と面積 ----
+const phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+function erf(x){const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
+const Phi=z=>.5*(1+erf(z/Math.SQRT2));
+function colors(){const cs=getComputedStyle(document.body);return{ink:cs.color,sub:cs.getPropertyValue('--sub').trim(),red:cs.getPropertyValue('--red').trim(),line:cs.getPropertyValue('--line').trim()}}
+function curveSvg(svg,h,lo,hi,shade){
+  const w=svg.clientWidth||500,C=colors(),pad=26,ym=.45;
+  const X=x=>pad+(x-lo)/(hi-lo)*(w-2*pad),Y=y=>h-pad-y/ym*(h-2*pad);
+  let path='',area='';for(let i=0;i<=200;i++){const x=lo+(hi-lo)*i/200;path+=(i?'L':'M')+X(x).toFixed(1)+','+Y(phi(x)).toFixed(1)}
+  if(shade){const[a,b]=shade;area='M'+X(a)+','+Y(0);for(let i=0;i<=80;i++){const x=a+(b-a)*i/80;area+='L'+X(x).toFixed(1)+','+Y(phi(x)).toFixed(1)}area+='L'+X(b)+','+Y(0)+'Z'}
+  let ticks='';for(let v=Math.ceil(lo);v<=hi;v++)ticks+=`<text x="${X(v)}" y="${h-6}" fill="${C.sub}" font-size="13" text-anchor="middle">${v}</text>`;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.innerHTML=`<line x1="${pad}" x2="${w-pad}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.sub}"/>${area?`<path d="${area}" fill="${C.red}" opacity=".35"/>`:''}<path d="${path}" fill="none" stroke="${C.ink}" stroke-width="2.2"/>${ticks}`;
+}
+function densDraw(){const m=+$('dA').value,a=m-.5,b=m+.5;$('dAv').textContent=`${a.toFixed(2)}〜${b.toFixed(2)}`;curveSvg($('sDens'),260,-3.5,3.5,[a,b]);$('dP').textContent=pc(Phi(b)-Phi(a),1)}
+$('dA').addEventListener('input',densDraw);
+let kSel=1;
+function bellDraw(){curveSvg($('sBell'),250,-4,4,[-kSel,kSel]);$('kP').textContent=pc(Phi(kSel)-Phi(-kSel),2)}
+$('kBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;kSel=+b.dataset.k;document.querySelectorAll('#kBtns button').forEach(x=>x.classList.toggle('on',x===b));bellDraw()});
+
+// 中心極限定理：サイコロn個の合計
+function cltDraw(){
+  const n=+$('nD').value;$('nDv').textContent=n;
+  let p=[1];for(let k=0;k<n;k++){const q=new Array(p.length+6).fill(0);p.forEach((v,i)=>{for(let f=1;f<=6;f++)q[i+f]+=v/6});p=q}
+  const svg=$('sClt'),w=svg.clientWidth||500,h=220,pad=24,C=colors();
+  const lo=n,hi=6*n,mx=Math.max(...p),mu=3.5*n,sd=Math.sqrt(35*n/12);
+  const X=v=>pad+(v-lo+.5)/(hi-lo+1)*(w-2*pad),bw=(w-2*pad)/(hi-lo+1),Y=v=>h-pad-v/(mx*1.1)*(h-2*pad);
+  let s=`<line x1="${pad}" x2="${w-pad}" y1="${h-pad}" y2="${h-pad}" stroke="${C.sub}"/>`;
+  for(let v=lo;v<=hi;v++)s+=`<rect x="${(X(v)-bw/2+1).toFixed(1)}" y="${Y(p[v]).toFixed(1)}" width="${Math.max(1,bw-2).toFixed(1)}" height="${(h-pad-Y(p[v])).toFixed(1)}" fill="${C.red}" opacity=".8"/>`;
+  if(n>1){let d='';for(let i=0;i<=160;i++){const v=lo-.5+(hi-lo+1)*i/160,y=Math.exp(-((v-mu)**2)/(2*sd*sd))/(Math.sqrt(2*Math.PI)*sd);d+=(i?'L':'M')+X(v).toFixed(1)+','+Y(y).toFixed(1)}s+=`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="2"/>`}
+  const step=Math.max(1,Math.ceil((hi-lo)/10));for(let v=lo;v<=hi;v+=step)s+=`<text x="${X(v)}" y="${h-6}" fill="${C.sub}" font-size="13" text-anchor="middle">${v}</text>`;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=s;
+}
+$('nD').addEventListener('input',cltDraw);
+
+// ---- 基礎3：2次元 ----
+let pts2=[];
+function new2d(){pts2=[];for(let i=0;i<3000;i++){const[x,y]=sample(1);pts2.push([x,y])}draw2d()}
+function draw2d(){
+  const cv=$('c2d'),c=cv.getContext('2d'),W=cv.width,sc=W/8,o=W/2;
+  c.fillStyle='#08180f';c.fillRect(0,0,W,W);
+  c.strokeStyle='rgba(255,255,255,.15)';c.lineWidth=1;c.beginPath();c.moveTo(0,o);c.lineTo(W,o);c.moveTo(o,0);c.lineTo(o,W);c.stroke();
+  for(const[x,y]of pts2){c.beginPath();c.arc(o+x*sc,o-y*sc,Math.max(1.5,W/400),0,7);c.fillStyle='rgba(110,210,255,.55)';c.fill()}
+  [1,2,3].forEach((k,i)=>{c.beginPath();c.arc(o,o,k*sc,0,7);c.strokeStyle=['#ffcf3f','#ff8a3d','#ff5c64'][i];c.lineWidth=Math.max(2,W/250);c.stroke();
+    c.fillStyle=['#ffcf3f','#ff8a3d','#ff5c64'][i];c.font=`700 ${Math.round(W/30)}px sans-serif`;c.fillText(k+'σ',o+k*sc*.72+6,o-k*sc*.72-6)});
+  $('t2d').innerHTML=[1,2,3].map(k=>{const th=1-Math.exp(-k*k/2),ob=pts2.filter(([x,y])=>x*x+y*y<=k*k).length/pts2.length;return`<tr><td>${k}σ</td><td class="n">${pc(th)}</td><td class="n">${pc(ob)}</td></tr>`}).join('');
+  const svg=$('sRay'),w=svg.clientWidth||500,h=200,pad=24,C=colors(),bins=30,hi=4,cnt=new Array(bins).fill(0);
+  pts2.forEach(([x,y])=>{const r=Math.hypot(x,y);if(r<hi)cnt[Math.floor(r/hi*bins)]++});
+  const dens=cnt.map(v=>v/pts2.length/(hi/bins)),ym=.75,X=r=>pad+r/hi*(w-2*pad),Y=v=>h-pad-v/ym*(h-2*pad),bw=(w-2*pad)/bins;
+  let s=`<line x1="${pad}" x2="${w-pad}" y1="${h-pad}" y2="${h-pad}" stroke="${C.sub}"/>`;
+  dens.forEach((v,i)=>{s+=`<rect x="${(pad+i*bw+1).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${(h-pad-Y(v)).toFixed(1)}" fill="${C.red}" opacity=".7"/>`});
+  let d='';for(let i=0;i<=120;i++){const r=hi*i/120;d+=(i?'L':'M')+X(r).toFixed(1)+','+Y(r*Math.exp(-r*r/2)).toFixed(1)}
+  s+=`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="2.2"/>`;
+  [0,1,2,3,4].forEach(v=>{s+=`<text x="${X(v)}" y="${h-6}" fill="${C.sub}" font-size="13" text-anchor="middle">${v}σ</text>`});
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=s;
+}
+$('b2d').addEventListener('click',new2d);
+
+// ---- Step 1 ----
+function step1(){
+  const s=sigma(),p=S.bull/100;
+  $('s1s').textContent=s.toFixed(2)+'mm';
+  $('s1m').textContent=(s*Math.sqrt(2*Math.LN2)).toFixed(1)+'mm';
+  $('s1n').textContent=(s*Math.sqrt(-2*Math.log(.1))).toFixed(1)+'mm';
+  $('s1i').textContent=pc(1-Math.pow(1-p,(D.ri/D.rb)**2));
+}
+
+// ---- Step 2 ----
+let s2pt={x:0,y:114.5};
+function step2Draw(){
+  board($('cS2'),FULL,(c,P,sc,W)=>{
+    const[ox,oy]=P(0,0),[px,py]=P(s2pt.x,s2pt.y);
+    c.strokeStyle='#ffcf3f';c.lineWidth=Math.max(2,W/230);c.setLineDash([6,5]);c.beginPath();c.moveTo(ox,oy);c.lineTo(px,py);c.stroke();
+    c.beginPath();c.moveTo(ox,oy);c.lineTo(ox,oy-(D.dout+20)*sc);c.strokeStyle='rgba(255,255,255,.6)';c.stroke();c.setLineDash([]);
+    c.beginPath();c.arc(px,py,Math.max(5,W/80),0,7);c.fillStyle='#ffcf3f';c.fill();
+  });
+  const{x,y}=s2pt,r=Math.hypot(x,y);let th=Math.atan2(x,y)*180/Math.PI;if(th<0)th+=360;
+  const k=Math.floor(((th+9)%360)/18),a=area(x,y);
+  const ringTxt=r<=D.ri?`r ≤ ${D.ri} → インナーブル`:r<=D.rb?`${D.ri} < r ≤ ${D.rb} → アウターブル`:r>D.dout?`r > ${D.dout} → ボード外`:(r>=D.ti&&r<=D.to)?`${D.ti} ≤ r ≤ ${D.to} → トリプル`:r>=D.di?`${D.di} ≤ r ≤ ${D.dout} → ダブル`:r<D.ti?`${D.rb} < r < ${D.ti} → S内側`:`${D.to} < r < ${D.di} → S外側`;
+  $('s2out').innerHTML=`<p><strong>座標</strong> (x, y) = (${x.toFixed(1)}, ${y.toFixed(1)}) mm</p>`+
+    `<p><strong>距離</strong> r = √(x² + y²) = ${r.toFixed(1)} mm　→　${ringTxt}</p>`+
+    `<p><strong>角度</strong> θ = atan2(x, y) = ${th.toFixed(1)}°　→　k = ⌊(${th.toFixed(1)} + 9) mod 360 ÷ 18⌋ = ${k}　→　ナンバー ${SEC[k]}</p>`+
+    `<p><strong>判定</strong>：${aname(a)}（${score(a)}点）</p>`;
+}
+$('cS2').addEventListener('click',e=>{const p=toMm($('cS2'),e,FULL);s2pt={x:+p.x.toFixed(1),y:+p.y.toFixed(1)};setAim(s2pt.x,s2pt.y,null)});
+
+// ---- Step 3：1次元の数値積分の比較 ----
+function rules(f,a,b,n){const h=(b-a)/n;let M=0,T=(f(a)+f(b))/2,Sm=f(a)+f(b);
+  for(let i=0;i<n;i++)M+=f(a+(i+.5)*h);for(let i=1;i<n;i++){T+=f(a+i*h);Sm+=(i%2?4:2)*f(a+i*h)}
+  return[M*h,T*h,Sm*h/3]}
+function ruleTable(id,f,a,b,truth,ns){
+  const fmt=v=>{const e=Math.abs(v-truth);return e<1e-12?'0':e.toExponential(1)};
+  $(id).innerHTML='<thead><tr><th>n</th><th>中点則</th><th>台形則</th><th>シンプソン則</th></tr></thead><tbody>'+
+    ns.map(n=>{const r=rules(f,a,b,n);return`<tr><td>${n}</td><td class="n">${fmt(r[0])}</td><td class="n">${fmt(r[1])}</td><td class="n">${fmt(r[2])}</td></tr>`}).join('')+'</tbody>';
+}
+ruleTable('tSmooth',phi,-1,1,Phi(1)-Phi(-1),[2,4,8,16]);
+ruleTable('tStep',x=>x<1/3?1:0,0,1,1/3,[4,16,64,256]);
+
+// ---- Step 3：格子の図 ----
+function gridDraw(){
+  const nr=+$('gN').value,nt=Math.round(nr*3);$('gNv').textContent=nr;$('gTv').textContent=nt;
+  const s=sigma(),A=S.aim,g=grid(s,nr,nt),aimA=area(A.x,A.y),half=Math.max(60,s*3.2);
+  let hit=0;
+  board($('cGrid'),{cx:A.x,cy:A.y,half},(c,P,sc,W)=>{
+    c.strokeStyle='rgba(255,207,63,.35)';c.lineWidth=1;
+    for(let i=0;i<nr;i++){const q=(i+1)/nr;if(q>=1)break;const r=s*Math.sqrt(-2*Math.log(1-q)),[px,py]=P(A.x,A.y);c.beginPath();c.arc(px,py,r*sc,0,7);c.stroke()}
+    for(let m=0;m<g.n;m++){const x=A.x+g.dx[m],y=A.y+g.dy[m],a=area(x,y),same=a.ring===aimA.ring&&(a.ring<=1||a.k===aimA.k);if(same)hit++;
+      const[px,py]=P(x,y);c.beginPath();c.arc(px,py,Math.max(2,W/170),0,7);c.fillStyle=same?'#ffcf3f':'rgba(255,255,255,.8)';c.fill();c.strokeStyle='#000';c.lineWidth=1;c.stroke()}
+    cross(c,P,A.x,A.y,W);
+  });
+  const ex=lastStats?exactAim(lastStats):null;
+  $('gOut').textContent=`${g.n}点のうち、狙ったエリア（${aname(aimA)}）に入った黄色の点は ${hit}点 → 推定 ${pc(hit/g.n)}。シミュレーターと同じ300×360点で計算した値は ${ex===null?'—':pc(ex)}。細い黄色の円は、どの輪にも同じ確率 1/${nr} が入るように引いた境界です。`;
+}
+function exactAim(st){const a=area(S.aim.x,S.aim.y);if(a.ring<=1)return st.P[a.ring].reduce((x,y)=>x+y,0);return st.P[a.ring][a.k]}
+$('gN').addEventListener('input',gridDraw);
+
+// ---- Step 3：誤差の比較 ----
+function convergence(){
+  const s=sigma(),A=S.aim,aa=area(A.x,A.y);
+  const inA=(x,y)=>{const a=area(x,y);return a.ring===aa.ring&&(a.ring<=1||a.k===aa.k)};
+  const count=g=>{let h=0;for(let m=0;m<g.n;m++)if(inA(A.x+g.dx[m],A.y+g.dy[m]))h++;return h/g.n};
+  const ref=count(grid(s,1000,1000));
+  const Ns=[[10,12],[20,24],[40,48],[80,96],[160,192],[300,360]];
+  const rows=Ns.map(([nr,nt])=>{const N=nr*nt,gm=Math.abs(count(grid(s,nr,nt))-ref);
+    let e=0;const R=12;for(let k=0;k<R;k++){let h=0;for(let m=0;m<N;m++){const[dx,dy]=sample(s);if(inA(A.x+dx,A.y+dy))h++}e+=Math.abs(h/N-ref)}
+    return{N,grid:gm,mc:e/R}});
+  const svg=$('cvg'),w=svg.clientWidth||700,h=300,pad=50,C=colors();
+  const lx=v=>Math.log10(v),xs=rows.map(r=>lx(r.N)),x0=Math.min(...xs)-.1,x1=Math.max(...xs)+.1;
+  const ys=rows.flatMap(r=>[r.grid,r.mc]).filter(v=>v>0).map(lx);const y0=Math.floor(Math.min(...ys,-6)),y1=Math.ceil(Math.max(...ys));
+  const X=v=>pad+(lx(v)-x0)/(x1-x0)*(w-pad-20),Y=v=>{const L=v>0?lx(v):y0;return 14+(y1-L)/(y1-y0)*(h-14-pad)};
+  let s2='';for(let e=y0;e<=y1;e++)s2+=`<line x1="${pad}" x2="${w-20}" y1="${Y(10**e)}" y2="${Y(10**e)}" stroke="${C.line}"/><text x="${pad-8}" y="${Y(10**e)+4}" fill="${C.sub}" font-size="12" text-anchor="end">${e===-2?'1%':e===-1?'10%':e===-3?'0.1%':e===-4?'0.01%':'1e'+e}</text>`;
+  rows.forEach(r=>{s2+=`<text x="${X(r.N)}" y="${h-pad+18}" fill="${C.sub}" font-size="12" text-anchor="middle">${r.N>=1000?(r.N/1000).toFixed(r.N<10000?1:0)+'k':r.N}</text>`});
+  s2+=`<text x="${(pad+w-20)/2}" y="${h-8}" fill="${C.sub}" font-size="13" text-anchor="middle">点の数（対数目盛）</text>`;
+  const line=(key,col,lab,dy)=>{const d=rows.map((r,i)=>(i?'L':'M')+X(r.N).toFixed(1)+','+Y(r[key]).toFixed(1)).join('');const L=rows[rows.length-1];
+    return`<path d="${d}" fill="none" stroke="${col}" stroke-width="2.5"/>`+rows.map(r=>`<circle cx="${X(r.N)}" cy="${Y(r[key])}" r="4" fill="${col}"/>`).join('')+`<text x="${X(rows[0].N)+8}" y="${Y(rows[0][key])+dy}" fill="${col}" font-size="13" font-weight="700">${lab}</text>`};
+  s2+=line('mc',C.red,'モンテカルロ（12回の平均誤差）',-10)+line('grid',C.ink,'等確率格子の中点則',18);
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=s2;
+  const L=rows[rows.length-1];
+  $('cvgTxt').textContent=`狙点 ${S.aim.label}、エリア「${aname(aa)}」に入る確率（正解 ${pc(ref,2)}）。108,000点のとき、格子の中点則の誤差は ${(L.grid*100).toFixed(3)}ポイント、モンテカルロは平均 ${(L.mc*100).toFixed(3)}ポイントでした。縦軸は誤差の大きさ（対数目盛）。モンテカルロは乱数を使うので、計算し直すたびに少し変わります。`;
+}
+$('bCvg').addEventListener('click',()=>{$('cvgTxt').textContent='計算中…';setTimeout(convergence,30)});
+
+// ---- 乱数 ----
+let rndPts=[];
+function rndDraw(){
+  board($('cRnd'),{cx:S.aim.x,cy:S.aim.y,half:Math.max(60,sigma()*3.2)},(c,P,sc,W)=>{
+    rndPts.forEach(([x,y],i)=>{const[px,py]=P(x,y),last=i===rndPts.length-1;c.beginPath();c.arc(px,py,last?Math.max(6,W/70):Math.max(3,W/160),0,7);c.fillStyle=last?'#ff4d6d':'rgba(110,210,255,.8)';c.fill();if(last){c.strokeStyle='#fff';c.lineWidth=2;c.stroke()}});
+    cross(c,P,S.aim.x,S.aim.y,W);
+  });
+}
+$('bRnd').addEventListener('click',()=>{
+  const s=sigma(),U=Math.random(),V=Math.random(),r=s*Math.sqrt(-2*Math.log(1-U)),t=2*Math.PI*V,dx=r*Math.sin(t),dy=r*Math.cos(t);
+  const x=S.aim.x+dx,y=S.aim.y+dy,a=area(x,y);rndPts.push([x,y]);if(rndPts.length>60)rndPts.shift();
+  $('rndOut').innerHTML=`<p>① 一様乱数　U = ${U.toFixed(4)}、V = ${V.toFixed(4)}</p><p>② 距離　r = ${s.toFixed(2)} × √(−2 ln(1 − ${U.toFixed(4)})) = ${r.toFixed(2)} mm</p><p>③ 角度　θ = 2π × ${V.toFixed(4)} = ${(t*180/Math.PI).toFixed(1)}°</p><p>④ ずれ　(r sinθ, r cosθ) = (${dx.toFixed(1)}, ${dy.toFixed(1)}) mm　→　着弾 (${x.toFixed(1)}, ${y.toFixed(1)})：<strong>${aname(a)}</strong></p>`;
+  rndDraw();
+});
+
+// ---- 期待値 ----
+function evDraw(){
+  const st=lastStats;if(!st)return;
+  const ck=st.t==='BULL'||CRICKET.includes(st.t);
+  $('evAim').textContent=S.aim.label;$('evE').textContent=(st.ev*3).toFixed(2);$('evM').textContent=ck?(st.mk*3).toFixed(2):'—';
+  const arr=[...st.byName].map(([k,o])=>({k,s:o.s,p:o.c/st.n,v:o.s*o.c/st.n})).sort((a,b)=>b.v-a.v);
+  const top=arr.slice(0,6),rest=arr.slice(6);if(rest.length)top.push({k:'その他',s:null,p:rest.reduce((a,b)=>a+b.p,0),v:rest.reduce((a,b)=>a+b.v,0)});
+  const mx=Math.max(...top.map(r=>r.v),1e-9);
+  $('evBars').innerHTML=top.map(r=>`<div><span>${r.k}</span><i style="width:${(r.v/mx*100).toFixed(1)}%"></i><span>${r.s!==null?r.s+'点×'+pc(r.p):pc(r.p)} = ${r.v.toFixed(2)}</span></div>`).join('')+
+    `<div class="tot"><span>1投の期待値</span><span></span><span>${st.ev.toFixed(2)} 点</span></div>`;
+  // 周囲8エリア
+  const a=area(S.aim.x,S.aim.y),P=st.P,sumR=r=>P[r].reduce((x,y)=>x+y,0);
+  const cell=(r,k,aim)=>{if(r<0||r>6)return'<td>—</td>';const nm=r<=1?RN[r]:SEC[k]+RN[r],v=r<=1?sumR(r):P[r][k];return`<td${aim?' class="aim"':''}><span>${nm}</span><b>${pc(v)}</b></td>`};
+  let html='';
+  if(a.ring<=1){html=`<tr>${cell(0,0,a.ring===0)}${cell(1,0,a.ring===1)}</tr>`;$('evNote').textContent='BULL狙いでは、まわりはすべてのナンバーのS内側になるので、BULLの2エリアだけを表示しています。'}
+  else{const kL=(a.k+19)%20,kR=(a.k+1)%20;
+    [a.ring+1,a.ring,a.ring-1].forEach(r=>{if(r===1){html+=`<tr><td colspan="3"><span>アウターブル</span><b>${pc(sumR(1))}</b></td></tr>`;return}html+='<tr>'+[kL,a.k,kR].map(k=>cell(r,k,r===a.ring&&k===a.k)).join('')+'</tr>'});
+    $('evNote').textContent='外側が上、時計回り側が右の向き。'}
+  $('evNb').innerHTML=html;
+}
+
+// ---- 初期化 ----
+function all(){['cHero','c2d','cS2','cGrid','cRnd'].forEach(id=>fit($(id)));densDraw();bellDraw();cltDraw();draw2d();update();rndDraw()}
+new2d();
+let lw=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lw)return;lw=w;all();convergence()});ro.observe(document.body);
+try{renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}
+}
+</script>
+</body>
+</html>

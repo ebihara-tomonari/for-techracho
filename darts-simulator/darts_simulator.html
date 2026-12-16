@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ダーツ着弾確率・期待値シミュレーター</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background: linear-gradient(135deg, #eef2f7 0%, #dfe7f1 100%);
+      color: #1f2937;
+      line-height: 1.6;
+    }
+    .app { max-width: 820px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { margin: 0 0 6px; font-size: 1.55rem; color: #111827; }
+    .header p { margin: 0; font-size: 0.92rem; color: #4b5563; }
+    .card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e5e7eb;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.12rem;
+      color: #1d4ed8;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #eff6ff;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; align-items: flex-end; }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #374151;
+      flex: 1 1 170px;
+    }
+    .hint { font-size: 0.76rem; font-weight: 400; color: #64748b; }
+    input, select {
+      padding: 9px 11px;
+      font-size: 0.98rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #2563eb;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    details {
+      margin: 4px 0 8px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+    }
+    details summary { cursor: pointer; font-size: 0.86rem; font-weight: 600; color: #475569; }
+    details .row { margin-top: 10px; }
+    details label { flex: 1 1 110px; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: flex-end; }
+    button {
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #2563eb;
+      color: #ffffff;
+      transition: transform 0.08s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+    }
+    button:hover { background: #1d4ed8; }
+    button:active { transform: translateY(1px); }
+    button:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
+    .btn-sub { background: #64748b; box-shadow: 0 2px 6px rgba(100, 116, 139, 0.22); }
+    .btn-sub:hover { background: #475569; }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .preset-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .preset-num { font-weight: 700; font-size: 0.92rem; color: #1e293b; min-width: 34px; text-align: center; }
+    .preset-btn {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      box-shadow: none;
+    }
+    .preset-btn:hover { background: #dbeafe; }
+    #throwBtn { background: #0284c7; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.22); }
+    #throwBtn:hover { background: #0369a1; }
+    #mcBtn { background: #059669; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.22); }
+    #mcBtn:hover { background: #047857; }
+    .canvas-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px; }
+    canvas#boardCanvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      background: #111827;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+    }
+    .legend { font-size: 0.82rem; color: #4b5563; text-align: center; }
+    .output-box {
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 0.92rem;
+      color: #1e293b;
+      white-space: pre-line;
+    }
+    .output-dark {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-color: #1e293b;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+    }
+    .warn { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+    .err { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
+    #calcOut { white-space: normal; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-bottom: 10px; }
+    .stats div { display: flex; flex-direction: column; }
+    .stats span { font-size: 0.8rem; color: #94a3b8; }
+    .stats b { font-size: 1.7rem; line-height: 1.2; color: #ffffff; }
+    .stats small { font-size: 0.74rem; color: #94a3b8; }
+    .calc-line { margin: 4px 0; }
+    .calc-cap { margin: 14px 0 6px; font-size: 0.8rem; color: #94a3b8; }
+    .nbr-wrap { overflow-x: auto; }
+    .nbr { border-collapse: collapse; margin: 0 auto 0 0; }
+    .nbr td { border: 1px solid #334155; padding: 7px 10px; text-align: center; min-width: 96px; }
+    .nbr td span { display: block; font-size: 0.76rem; color: #94a3b8; }
+    .nbr td b { font-size: 1rem; color: #ffffff; }
+    .nbr td.aim { border: 2px solid #facc15; background: rgba(250, 204, 21, 0.12); }
+    .nbr td.na { color: #475569; }
+    .preset-caption { font-size: 0.84rem; font-weight: 600; color: #64748b; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>ダーツ着弾確率・期待値シミュレーター</h1>
+      <p>BULL率からブレの大きさ（σ）を推定し、狙点ごとの着弾確率・得点期待値・期待マーク数を計算します</p>
+    </div>
+
+    <section class="card">
+      <h2>Step 1：ブレの大きさ（σ）の推定</h2>
+      <div class="row">
+        <label style="flex: 0 1 260px;">BULL率（%）
+          <input id="bullRate" type="number" step="0.1" value="45" />
+          <span class="hint">BULLを狙ったときに BULL（インナー・アウター合計）に入る割合</span>
+        </label>
+      </div>
+      <details open>
+        <summary>ボード寸法（mm・中心からの半径）</summary>
+        <div class="row">
+          <label style="flex: 1 1 320px;">寸法セット
+            <select id="boardPreset">
+              <option value="dartslive" selected>ブル：DARTSLIVE公表値 ／ リング：特許文献の値</option>
+              <option value="patent">すべて特許文献の値</option>
+              <option value="custom">カスタム（実測値など）</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label>インナーブル外周<input id="dRi" type="number" step="any" value="7.5" /></label>
+          <label>アウターブル外周<input id="dRb" type="number" step="any" value="20.5" /></label>
+          <label>トリプル内周<input id="dTi" type="number" step="any" value="105" /></label>
+          <label>トリプル外周<input id="dTo" type="number" step="any" value="124" /></label>
+          <label>ダブル内周<input id="dDi" type="number" step="any" value="177" /></label>
+          <label>ダブル外周<input id="dDo" type="number" step="any" value="197" /></label>
+        </div>
+        <div class="hint" style="line-height:1.7;">
+          <b>根拠</b><br>
+          ・<b>DARTSLIVE公表値</b>：ブル直径 約41mm（半径20.5）、インナーブル直径 約15mm（半径7.5）。DARTSLIVE公式ニュース「ブルのたしなみ」（2015年）<br>
+          ・<b>特許文献の値</b>：特開2010-220996「練習用ダーツボードシステム」に、競技に使われる一般的なソフトダーツボードの寸法として記載された値。インナーブル直径16mm、アウターブル直径44mm、トリプル 半径105〜124mm、ダブル 半径177〜197mm。同じ文献に「国際競技規定こそないものの」とあり、ソフトボードには公式の統一規格がありません<br>
+          ・ブルの大きさは2つの資料で違います（直径41mmと44mm）。BULL率を記録した機種の値に合わせてください。σの推定が変わります<br>
+          ・DARTSLIVEとPHOENIXで寸法が違うという公式情報は見つかっていません
+        </div>
+      </details>
+      <div class="hint">入力を変えると自動で再計算します。</div>
+      <div id="modelOut" class="output-box">未計算</div>
+    </section>
+
+    <section class="card">
+      <h2>Step 2 & 3：狙点の設定と着弾確率・期待値</h2>
+
+      <div class="preset-caption">狙いプリセット（BULL・クリケットナンバー 20〜15）</div>
+      <div id="presetContainer" class="preset-grid"></div>
+      <details style="margin-bottom: 14px;">
+        <summary>それ以外のナンバー（14〜1）</summary>
+        <div id="presetOther" class="preset-grid" style="margin: 10px 0 4px;"></div>
+      </details>
+
+      <div class="row">
+        <label>狙い方
+          <input id="aimName" type="text" value="BULL" />
+        </label>
+        <label>狙点 X（mm）
+          <input id="aimX" type="number" step="0.5" value="0" />
+        </label>
+        <label>狙点 Y（mm）
+          <input id="aimY" type="number" step="0.5" value="0" />
+        </label>
+      </div>
+
+      <div class="row">
+        <label>BULLの得点ルール（01の得点）
+          <select id="bullRule">
+            <option value="uniform50" selected>両方 50点（ファットブル）</option>
+            <option value="split50_25">インナー 50点 / アウター 25点</option>
+          </select>
+          <span class="hint">クリケットのマークは常にインナー2・アウター1で計算</span>
+        </label>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="boardCanvas" width="440" height="440"></canvas>
+        <div class="legend">黄色十字：狙点 ／ 赤丸：直近の1投 ／ 水色点：着弾サンプル（500点）<br>計算方法: 等確率極座標格子の中点則（300×360＝108,000点・乱数なし）</div>
+      </div>
+
+      <div id="calcOut" class="output-box output-dark">計算結果：未計算</div>
+      <details>
+        <summary>計算方法：等確率極座標格子による中点則（乱数は使いません）</summary>
+        <div class="hint" style="line-height:1.8; margin-top:8px; font-size:0.84rem;">
+          着弾のずれを、狙点を中心とする2次元等方正規分布（標準偏差σ）とみなし、各エリアに入る確率を数値積分で求めています。<br>
+          <b>① 変数変換</b>：ずれ (x, y) を、半径方向の累積確率 q と角度 θ に変換します。この分布では狙点からの距離 r の累積分布が P(r) = 1 − exp(−r²/2σ²) と閉じた式で書け、逆関数 r(q) = σ√(−2 ln(1−q)) も厳密に求まります。変換後の (q, θ) 空間では確率密度が一様になります。<br>
+          <b>② 中点則</b>：q の区間 [0, 1) を300等分し、各小区間の中点 q = (i+0.5)/300 に対応する半径を取ります。θ は 360 等分（1°刻み）し、半径ごとに角度の出発点を黄金比の端数だけずらします。こうしてできる 300×360＝108,000 点は、どれも確率 1/108,000 を持ちます。<br>
+          <b>③ 集計</b>：各点が入るエリアを判定し、確率・得点・マーク数をその重みで合計します。<br>
+          <b>使っていないもの</b>：台形則・シンプソン則（被積分関数がエリアの境界で0と1に飛ぶため、高次の公式の利点が出ない）、誤差関数 erf（極座標なら半径方向が exp だけで書けるため不要）、モンテカルロ法（乱数は「1投投げる」・水色の点・下の検証欄だけで使用）。<br>
+          <b>精度</b>：4000×4000点で計算した値との差は、BULL率45%・20トリプル狙いで 0.002ポイント、20シングル外側狙いの20T率で 0.010ポイントでした。同じ点数のモンテカルロの典型的な誤差（約0.06〜0.09ポイント）の10分の1程度です。
+        </div>
+      </details>
+
+      <div class="btn-group">
+        <button id="throwBtn" type="button">1投投げる</button>
+      </div>
+      <div id="hitOut" class="output-box">単発結果：未投擲</div>
+
+      <details>
+        <summary>モンテカルロで検証する（上の中点則による計算結果との照合用）</summary>
+        <div class="btn-group">
+          <label style="flex: 0 1 200px;">投擲数（10〜200,000）
+            <input id="simCount" type="number" step="1000" min="10" max="200000" value="20000" />
+          </label>
+          <button id="mcBtn" type="button">モンテカルロ実行</button>
+        </div>
+        <div id="mcOut" class="output-box output-dark">モンテカルロ：未実行</div>
+      </details>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var SECTORS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+      // ソフトダーツボードの寸法セット（半径mm）。根拠は画面の「ボード寸法」欄を参照
+      var BOARD_PRESETS = {
+        dartslive: { ri: 7.5, rb: 20.5, ti: 105, to: 124, di: 177, dout: 197 }, // ブル：DARTSLIVE公表値、リング：特開2010-220996
+        patent:    { ri: 8,   rb: 22,   ti: 105, to: 124, di: 177, dout: 197 }  // すべて特開2010-220996
+      };
+      var DEFAULT_DIMS = BOARD_PRESETS.dartslive;
+      var DIM_IDS = { ri: "dRi", rb: "dRb", ti: "dTi", to: "dTo", di: "dDi", dout: "dDo" };
+
+      // エリアコード
+      var C_OUT = 0, C_IB = 1, C_OB = 2, C_T = 3, C_D = 4, C_SI = 5, C_SO = 6;
+      var CODE_NAMES = ["ボード外", "インナーブル", "アウターブル", "トリプル", "ダブル", "インナーシングル", "アウターシングル"];
+
+      // 数値積分（等確率極座標格子の中点則）の分割数：半径方向（累積確率qの等分数）×角度方向。各点の重みは 1/(NR×NT)
+      var NR_MAIN = 300, NT_MAIN = 360;   // 108,000点
+
+      var state = {
+        params: null,      // 現在の有効な入力一式（エラー時は null）
+        offsets: null,     // 中点則の格子点（狙点からのずれ）
+        samplePoints: [],
+        lastSinglePt: null
+      };
+
+      function $(id) { return document.getElementById(id); }
+      function num(id) { return parseFloat($(id).value); }
+
+      // ---------- モデル ----------
+      // 着弾は狙点を中心とした 2次元等方正規分布（標準偏差 σ）。
+      // 半径Rの円に入る確率：P(r≤R) = 1 − exp(−R²/(2σ²))
+      function sigmaFromRate(p, R) {
+        return R / Math.sqrt(-2 * Math.log(1 - p));
+      }
+      function cdf(sigma, R) {
+        return 1 - Math.exp(-(R * R) / (2 * sigma * sigma));
+      }
+
+      function readDims() {
+        var d = { ri: num("dRi"), rb: num("dRb"), ti: num("dTi"), to: num("dTo"), di: num("dDi"), dout: num("dDo") };
+        var seq = [d.ri, d.rb, d.ti, d.to, d.di, d.dout];
+        for (var i = 0; i < seq.length; i++) {
+          if (isNaN(seq[i]) || seq[i] <= 0) return { err: "ボード寸法に正の数値を入力してください" };
+          if (i > 0 && !(seq[i] > seq[i - 1])) return { err: "ボード寸法は内側から外側へ大きくなるように入力してください" };
+        }
+        return d;
+      }
+
+      function readParams() {
+        var dims = readDims();
+        if (dims.err) return { err: dims.err };
+
+        var bullIn = num("bullRate");
+        if (isNaN(bullIn) || !(bullIn > 0 && bullIn < 100)) {
+          return { err: "BULL率には 0より大きく100未満 の数値を入力してください" };
+        }
+        var pB = bullIn / 100;
+        return {
+          dims: dims,
+          pB: pB,
+          sigma: sigmaFromRate(pB, dims.rb),
+          bullOuter: $("bullRule").value === "split50_25" ? 25 : 50
+        };
+      }
+
+      // ---------- 判定 ----------
+      var lastNum = 0; // classify が最後に判定したナンバー（ブル・ボード外は 0）
+      function classify(x, y, d) {
+        var r = Math.sqrt(x * x + y * y);
+        lastNum = 0;
+        if (r <= d.ri) return C_IB;
+        if (r <= d.rb) return C_OB;
+        if (r > d.dout) return C_OUT;
+        var deg = Math.atan2(x, y) * 57.29577951308232;
+        if (deg < 0) deg += 360;
+        lastNum = SECTORS[Math.floor(((deg + 9) % 360) / 18)];
+        if (r >= d.ti && r <= d.to) return C_T;
+        if (r >= d.di) return C_D;
+        if (r < d.ti) return C_SI;
+        return C_SO;
+      }
+
+      function scoreOf(code, n, bullOuter) {
+        switch (code) {
+          case C_IB: return 50;
+          case C_OB: return bullOuter;
+          case C_T: return 3 * n;
+          case C_D: return 2 * n;
+          case C_SI: case C_SO: return n;
+          default: return 0;
+        }
+      }
+
+      // target: 数値（20など）または "BULL"
+      function marksOf(code, n, target) {
+        if (target === "BULL") {
+          return code === C_IB ? 2 : (code === C_OB ? 1 : 0);
+        }
+        if (n !== target) return 0;
+        if (code === C_T) return 3;
+        if (code === C_D) return 2;
+        if (code === C_SI || code === C_SO) return 1;
+        return 0;
+      }
+
+      function aimTarget(ax, ay, d) {
+        var code = classify(ax, ay, d);
+        if (code === C_IB || code === C_OB) return "BULL";
+        if (code === C_OUT) return null;
+        return lastNum;
+      }
+
+      // ---------- 着弾オフセット ----------
+      // 着弾半径 r = σ√(−2 ln(1−q))（q：0〜1の分位）。方向は一様。
+      function radiusAt(sigma, q) {
+        return sigma * Math.sqrt(-2 * Math.log(1 - q));
+      }
+
+      // 数値積分：等確率極座標格子による中点則。
+      //   (x,y) を (q,θ) に変数変換すると密度が一様になる（q：半径方向の累積確率）。
+      //   q は [0,1) を nr 等分した各区間の中点、θ は nt 等分（半径ごとに黄金比の端数だけ位相をずらす）。
+      //   各格子点の重みはすべて 1/(nr×nt)。乱数は使わない。
+      function buildOffsets(sigma, nr, nt) {
+        var n = nr * nt;
+        var dx = new Float64Array(n);
+        var dy = new Float64Array(n);
+        var idx = 0;
+        for (var i = 0; i < nr; i++) {
+          var r = radiusAt(sigma, (i + 0.5) / nr);
+          var phase = (i * 0.6180339887498949) % 1;
+          for (var j = 0; j < nt; j++) {
+            var th = (2 * Math.PI * (j + phase)) / nt;
+            dx[idx] = r * Math.cos(th);
+            dy[idx] = r * Math.sin(th);
+            idx++;
+          }
+        }
+        return { dx: dx, dy: dy, n: n };
+      }
+
+      // 乱数で1本分のずれを作る（1投・水色の点・モンテカルロでのみ使用）
+      function sampleOffset(sigma) {
+        var r = radiusAt(sigma, Math.random());
+        var th = 2 * Math.PI * Math.random();
+        return { x: r * Math.cos(th), y: r * Math.sin(th) };
+      }
+
+      // ---------- 中点則による集計（乱数なし） ----------
+      // リング番号（内側から）：0 インナーブル / 1 アウターブル / 2 S内側 / 3 トリプル / 4 S外側 / 5 ダブル / 6 アウトボード
+      var RING_OF = [6, 0, 1, 3, 5, 2, 4];   // エリアコード C_OUT, C_IB, C_OB, C_T, C_D, C_SI, C_SO → リング番号
+      var RING_NAME = ["インナーブル", "アウターブル", "S内側", "T", "S外側", "D", "アウトボード"];
+      function sectorIdx(x, y) {
+        var deg = Math.atan2(x, y) * 57.29577951308232;
+        if (deg < 0) deg += 360;
+        return Math.floor(((deg + 9) % 360) / 18);
+      }
+
+      function computeStats(ax, ay, p, off) {
+        var d = p.dims;
+        var target = aimTarget(ax, ay, d);
+        var counts = [0, 0, 0, 0, 0, 0, 0];
+        var tCounts = [0, 0, 0, 0, 0, 0, 0];
+        var sumScore = 0, sumMarks = 0;
+        var grid = [];                      // grid[リング][セクター]：隣接エリア表用
+        for (var g = 0; g < 7; g++) grid.push(new Array(20).fill(0));
+        for (var i = 0; i < off.n; i++) {
+          var x = ax + off.dx[i], y = ay + off.dy[i];
+          var code = classify(x, y, d);
+          var n = lastNum;
+          counts[code]++;
+          grid[RING_OF[code]][sectorIdx(x, y)]++;
+          if (target !== null && target !== "BULL" && n === target) tCounts[code]++;
+          sumScore += scoreOf(code, n, p.bullOuter);
+          if (target !== null) sumMarks += marksOf(code, n, target);
+        }
+        var N = off.n;
+        for (var c = 0; c < 7; c++) { counts[c] /= N; tCounts[c] /= N; }
+        for (var r = 0; r < 7; r++) for (var k = 0; k < 20; k++) grid[r][k] /= N;
+        return { target: target, prob: counts, tProb: tCounts, grid: grid, ev: sumScore / N, marks: sumMarks / N };
+      }
+
+      function pct(v, digits) { return (v * 100).toFixed(digits === undefined ? 1 : digits) + "%"; }
+
+      // ---------- 表示：モデル ----------
+      function renderModelOut(p) {
+        var box = $("modelOut");
+        box.className = "output-box";
+        var d = p.dims;
+        var s = p.sigma;
+        var lines = [];
+        lines.push("ブレの大きさ σ = " + s.toFixed(2) + " mm（BULL率 " + pct(p.pB) + " から逆算・正規分布）");
+        lines.push("着弾の半分が入る円の半径: " + radiusAt(s, 0.5).toFixed(1) + " mm ／ 9割が入る円の半径: " + radiusAt(s, 0.9).toFixed(1) + " mm");
+        lines.push("このσで予想されるインナー率: " + pct(cdf(s, d.ri)) + "（実際のインナー率と大きく違う場合は、予想の精度が下がります）");
+        lines.push("");
+        lines.push("※ 推定の手がかりは中心から半径" + d.rb + "mm以内のデータだけです。トリプル・ダブル付近（中心から" + Math.round(d.ti) + "〜" + Math.round(d.dout) + "mm）の着弾率は、正規分布の形を仮定した推測値です。");
+        box.textContent = lines.join("\n");
+      }
+
+      // ---------- 表示：計算結果 ----------
+      function esc(t) {
+        return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
+      }
+
+      var CRICKET = [20, 19, 18, 17, 16, 15];
+
+      // 狙ったエリアを中心に、周囲8エリアを 3×3 で並べる（外側を上、時計回り側を右にした向き）
+      function neighborTable(ax, ay, p, st) {
+        var d = p.dims;
+        var code = classify(ax, ay, d);
+        var ring = RING_OF[code];
+        var G = st.grid;
+        function ringSum(r) { var t = 0; for (var k = 0; k < 20; k++) t += G[r][k]; return t; }
+        function cell(r, k, isAim) {
+          if (r < 0 || r > 6) return { html: '<td class="na">—</td>', v: 0 };
+          var name, v;
+          if (r <= 1) { name = RING_NAME[r]; v = ringSum(r); }
+          else { name = SECTORS[k] + RING_NAME[r]; v = G[r][k]; }
+          return { html: '<td' + (isAim ? ' class="aim"' : '') + '><span>' + esc(name) + '</span><b>' + pct(v) + '</b></td>', v: v };
+        }
+
+        // BULL狙い：中心＝インナー・アウター、周囲＝20ナンバーのS内側（上から時計回り）
+        if (ring <= 1) {
+          var head = '<tr>' + cell(0, 0, ring === 0).html + cell(1, 0, ring === 1).html + '</tr>';
+          var cap1 = '<div class="calc-cap">BULLに入る確率</div>';
+          var rows = '', total = ringSum(0) + ringSum(1);
+          for (var row = 0; row < 4; row++) {
+            rows += '<tr>';
+            for (var col = 0; col < 5; col++) {
+              var k = row * 5 + col, c = cell(2, k, false);
+              rows += c.html; total += c.v;
+            }
+            rows += '</tr>';
+          }
+          return cap1 + '<div class="nbr-wrap"><table class="nbr">' + head + '</table></div>' +
+            '<div class="calc-cap">周囲：各ナンバーのS内側（20から時計回り）</div>' +
+            '<div class="nbr-wrap"><table class="nbr">' + rows + '</table></div>' +
+            '<div class="calc-line">BULLと周囲の合計: ' + pct(total) + ' ／ それ以外: ' + pct(1 - total) + '</div>';
+        }
+
+        var k0 = sectorIdx(ax, ay);
+        var kL = (k0 + 19) % 20, kR = (k0 + 1) % 20;   // 左＝反時計回り側、右＝時計回り側
+        var sum = 0, html = '';
+        [ring + 1, ring, ring - 1].forEach(function (r) {
+          if (r === 1) {
+            // S内側を狙ったとき、内側の隣はアウターブル（ナンバーに分かれない）
+            var cb = cell(1, 0, false);
+            html += '<tr>' + cb.html.replace('<td', '<td colspan="3"') + '</tr>';
+            sum += cb.v;
+            return;
+          }
+          html += '<tr>';
+          [kL, k0, kR].forEach(function (k) {
+            var c = cell(r, k, r === ring && k === k0);
+            html += c.html; sum += c.v;
+          });
+          html += '</tr>';
+        });
+        return '<div class="calc-cap">狙ったエリア（黄枠）と周囲8エリアに入る確率　外側が上、時計回り側が右の向き</div>' +
+          '<div class="nbr-wrap"><table class="nbr">' + html + '</table></div>' +
+          '<div class="calc-line">表の合計: ' + pct(sum) + ' ／ それ以外: ' + pct(1 - sum) + '</div>';
+      }
+
+      function renderCalcOut(ax, ay, p, st) {
+        var P = st.prob, T = st.tProb, t = st.target;
+        var cricketOk = t === "BULL" || CRICKET.indexOf(t) !== -1;
+        var html = '<div class="stats">' +
+          '<div><span>01スタッツ</span><b>' + (st.ev * 3).toFixed(2) + '</b></div>' +
+          '<div><span>クリケスタッツ</span><b>' + (cricketOk ? (st.marks * 3).toFixed(2) : '—') + '</b>' +
+          (cricketOk ? '' : '<small>' + (t === null ? '狙点がボード外' : esc(t) + 'はクリケットナンバー外') + '</small>') + '</div>' +
+          '</div>';
+        if (t === "BULL") {
+          html += '<div class="calc-line">BULL内訳 → インナー: ' + pct(P[C_IB]) + ' / アウター: ' + pct(P[C_OB]) + ' / BULL合計: ' + pct(P[C_IB] + P[C_OB]) + '</div>';
+        } else if (t !== null) {
+          html += '<div class="calc-line">' + t + '内訳 → ' + t + 'T: ' + pct(T[C_T]) + ' / ' + t + 'D: ' + pct(T[C_D]) +
+            ' / ' + t + '外側S: ' + pct(T[C_SO]) + ' / ' + t + '内側S: ' + pct(T[C_SI]) +
+            ' / ' + t + '合計: ' + pct(T[C_T] + T[C_D] + T[C_SO] + T[C_SI]) + '</div>';
+        }
+        html += neighborTable(ax, ay, p, st);
+        $("calcOut").innerHTML = html;
+      }
+
+      // ---------- 盤面描画 ----------
+      function renderBoard() {
+        var canvas = $("boardCanvas");
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext("2d");
+        var d = state.params ? state.params.dims : readDims();
+        if (d.err) d = DEFAULT_DIMS;
+        var w = canvas.width, h = canvas.height;
+        var cx = w / 2, cy = h / 2;
+        var scale = (Math.min(w, h) / 2 - 24) / d.dout;
+        function toPx(x, y) { return { px: cx + x * scale, py: cy - y * scale }; }
+        function circle(r, stroke, fill, lw) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * scale, 0, Math.PI * 2);
+          if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+          if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.2; ctx.stroke(); }
+        }
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(0, 0, w, h);
+        circle(d.dout, "#94a3b8", "#1f2937", 1.8);
+
+        var lineColor = "rgba(226, 232, 240, 0.35)";
+        for (var i = 0; i < 20; i++) {
+          var rad = ((-9 + i * 18) * Math.PI) / 180;
+          var p1 = toPx(Math.sin(rad) * d.rb, Math.cos(rad) * d.rb);
+          var p2 = toPx(Math.sin(rad) * d.dout, Math.cos(rad) * d.dout);
+          ctx.beginPath();
+          ctx.moveTo(p1.px, p1.py);
+          ctx.lineTo(p2.px, p2.py);
+          ctx.strokeStyle = lineColor;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          var cRad = (i * 18 * Math.PI) / 180;
+          var labelR = d.dout + 13 / scale;
+          var lp = toPx(Math.sin(cRad) * labelR, Math.cos(cRad) * labelR);
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "bold 12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(SECTORS[i]), lp.px, lp.py);
+        }
+
+        circle(d.dout, "#ef4444", null, 1.5);
+        circle(d.di, "#ef4444", null, 1.2);
+        circle(d.to, "#38bdf8", null, 1.5);
+        circle(d.ti, "#38bdf8", null, 1.2);
+        circle(d.rb, "#22c55e", "rgba(34, 197, 94, 0.25)", 1.5);
+        circle(d.ri, "#f97316", "rgba(249, 115, 22, 0.45)", 1.5);
+
+        for (var j = 0; j < state.samplePoints.length; j++) {
+          var sp = toPx(state.samplePoints[j].x, state.samplePoints[j].y);
+          ctx.beginPath();
+          ctx.arc(sp.px, sp.py, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+          ctx.fill();
+        }
+
+        var aimX = num("aimX"), aimY = num("aimY");
+        if (!isNaN(aimX) && !isNaN(aimY)) {
+          var ap = toPx(aimX, aimY);
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ap.px - 7, ap.py); ctx.lineTo(ap.px + 7, ap.py);
+          ctx.moveTo(ap.px, ap.py - 7); ctx.lineTo(ap.px, ap.py + 7);
+          ctx.stroke();
+        }
+
+        if (state.lastSinglePt) {
+          var lh = toPx(state.lastSinglePt.x, state.lastSinglePt.y);
+          ctx.beginPath();
+          ctx.arc(lh.px, lh.py, 5, 0, Math.PI * 2);
+          ctx.fillStyle = "#ff2e63";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+
+      // ---------- 全体更新 ----------
+      function showError(msg) {
+        state.params = null;
+        state.offsets = null;
+        var box = $("modelOut");
+        box.className = "output-box err";
+        box.textContent = msg;
+        $("calcOut").textContent = "計算結果：入力エラーのため計算できません";
+      }
+
+      function updateAll() {
+        var p = readParams();
+        if (p.err) { showError(p.err); renderBoard(); return; }
+        state.params = p;
+        state.offsets = buildOffsets(p.sigma, NR_MAIN, NT_MAIN);
+        renderModelOut(p);
+
+        var ax = num("aimX"), ay = num("aimY");
+        if (isNaN(ax) || isNaN(ay)) {
+          $("calcOut").textContent = "計算結果：狙点 X・Y に数値を入力してください";
+          state.samplePoints = [];
+          renderBoard();
+          return;
+        }
+        var st = computeStats(ax, ay, p, state.offsets);
+        renderCalcOut(ax, ay, p, st);
+
+        state.samplePoints = [];
+        for (var i = 0; i < 500; i++) {
+          var o = sampleOffset(p.sigma);
+          state.samplePoints.push({ x: ax + o.x, y: ay + o.y });
+        }
+        renderBoard();
+      }
+
+      // ---------- 1投 ----------
+      function onThrow() {
+        var p = state.params;
+        if (!p) { $("hitOut").textContent = "単発結果：Step 1 の入力エラーを解消してください"; return; }
+        var ax = num("aimX"), ay = num("aimY");
+        if (isNaN(ax) || isNaN(ay)) { $("hitOut").textContent = "単発結果：狙点 X・Y に数値を入力してください"; return; }
+        var o = sampleOffset(p.sigma);
+        var x = ax + o.x, y = ay + o.y;
+        var code = classify(x, y, p.dims);
+        var n = lastNum;
+        var sc = scoreOf(code, n, p.bullOuter);
+        var name = (n ? n : "") + CODE_NAMES[code];
+        var target = aimTarget(ax, ay, p.dims);
+        var mk = target !== null ? marksOf(code, n, target) : 0;
+        state.lastSinglePt = { x: x, y: y };
+        $("hitOut").textContent = "単発結果: " + name + "（" + sc + "点" +
+          (target !== null ? " / " + target + "へのマーク " + mk : "") + "）\n着弾座標: (" + x.toFixed(2) + ", " + y.toFixed(2) + ") mm";
+        renderBoard();
+      }
+
+      // ---------- モンテカルロ ----------
+      function onMonteCarlo() {
+        var p = state.params;
+        var out = $("mcOut");
+        if (!p) { out.textContent = "Step 1 の入力エラーを解消してください"; return; }
+        var ax = num("aimX"), ay = num("aimY");
+        var total = parseInt($("simCount").value, 10);
+        if (isNaN(ax) || isNaN(ay)) { out.textContent = "狙点 X・Y に数値を入力してください"; return; }
+        if (isNaN(total)) { out.textContent = "投擲数を入力してください"; return; }
+        var clamped = Math.max(10, Math.min(200000, total));
+        if (clamped !== total) $("simCount").value = String(clamped);
+        total = clamped;
+
+        var target = aimTarget(ax, ay, p.dims);
+        var s = 0, s2 = 0, m = 0, m2 = 0, hitT = 0;
+        state.samplePoints = [];
+        var step = Math.max(1, Math.floor(total / 500));
+        for (var i = 0; i < total; i++) {
+          var o = sampleOffset(p.sigma);
+          var x = ax + o.x, y = ay + o.y;
+          var code = classify(x, y, p.dims);
+          var n = lastNum;
+          var sc = scoreOf(code, n, p.bullOuter);
+          s += sc; s2 += sc * sc;
+          if (target !== null) {
+            var mk = marksOf(code, n, target);
+            m += mk; m2 += mk * mk;
+            if (mk > 0) hitT++;
+          }
+          if (i % step === 0 && state.samplePoints.length < 500) state.samplePoints.push({ x: x, y: y });
+        }
+        var ev = s / total;
+        var seEv = Math.sqrt(Math.max(0, s2 / total - ev * ev) / total);
+        var mm = m / total;
+        var seM = Math.sqrt(Math.max(0, m2 / total - mm * mm) / total);
+        var exact = computeStats(ax, ay, p, state.offsets);
+
+        var lines = [];
+        lines.push("モンテカルロ " + total + "投（±は95%信頼区間の幅）");
+        lines.push("得点期待値: " + ev.toFixed(2) + " ± " + (1.96 * seEv).toFixed(2) + " 点（中点則: " + exact.ev.toFixed(2) + "）");
+        if (target !== null) {
+          var pHit = hitT / total;
+          lines.push("期待マーク数（" + target + "）: " + mm.toFixed(3) + " ± " + (1.96 * seM).toFixed(3) + "（中点則: " + exact.marks.toFixed(3) + "）");
+          lines.push(target + "に入った率: " + pct(pHit, 2) + " ± " + pct(1.96 * Math.sqrt(pHit * (1 - pHit) / total), 2));
+        }
+        lines.push("※ モンテカルロは乱数による誤差があります。通常は上の中点則による計算結果（乱数なし）を使ってください。");
+        out.textContent = lines.join("\n");
+        renderBoard();
+      }
+
+      // ---------- プリセット ----------
+      function getTargetCoords(targetNum, ringType, d) {
+        var idx = SECTORS.indexOf(targetNum);
+        if (idx === -1) return { x: 0, y: 0 };
+        var rad = (idx * 18 * Math.PI) / 180;
+        var radius = (d.to + d.di) / 2;
+        if (ringType === "D") radius = (d.di + d.dout) / 2;
+        else if (ringType === "T") radius = (d.ti + d.to) / 2;
+        return {
+          x: Math.round(Math.sin(rad) * radius * 10) / 10,
+          y: Math.round(Math.cos(rad) * radius * 10) / 10
+        };
+      }
+
+      function setAim(name, x, y) {
+        $("aimName").value = name;
+        $("aimX").value = String(x);
+        $("aimY").value = String(y);
+        state.lastSinglePt = null;
+        updateAll();
+      }
+
+      function makeRow(label) {
+        var row = document.createElement("div");
+        row.className = "preset-row";
+        var badge = document.createElement("span");
+        badge.className = "preset-num";
+        badge.textContent = label;
+        row.appendChild(badge);
+        return row;
+      }
+
+      function makeBtn(text, onClick) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-btn";
+        btn.textContent = text;
+        btn.addEventListener("click", onClick);
+        return btn;
+      }
+
+      function buildPresets() {
+        var types = [
+          { code: "SO", label: "S外側", suffix: "シングル外側" },
+          { code: "D", label: "ダブル", suffix: "ダブル" },
+          { code: "T", label: "トリプル", suffix: "トリプル" }
+        ];
+        function addNumberRow(container, n) {
+          var row = makeRow(String(n));
+          types.forEach(function (t) {
+            row.appendChild(makeBtn(t.label, function () {
+              var d = readDims();
+              if (d.err) { showError(d.err); return; }
+              var pt = getTargetCoords(n, t.code, d);
+              setAim(n + t.suffix, pt.x, pt.y);
+            }));
+          });
+          container.appendChild(row);
+        }
+
+        // 主要：BULL → 20〜15
+        var main = $("presetContainer");
+        var bullRow = makeRow("BULL");
+        bullRow.appendChild(makeBtn("中心", function () { setAim("BULL", 0, 0); }));
+        main.appendChild(bullRow);
+        [20, 19, 18, 17, 16, 15].forEach(function (n) { addNumberRow(main, n); });
+
+        // 折りたたみ：14〜1
+        var other = $("presetOther");
+        for (var n = 14; n >= 1; n--) addNumberRow(other, n);
+      }
+
+      // ---------- 初期化 ----------
+      buildPresets();
+      ["bullRate", "dRi", "dRb", "dTi", "dTo", "dDi", "dDo", "aimX", "aimY"].forEach(function (id) {
+        $(id).addEventListener("input", function () {
+          if (id === "aimX" || id === "aimY") state.lastSinglePt = null;
+          updateAll();
+        });
+      });
+      ["bullRule"].forEach(function (id) {
+        $(id).addEventListener("change", updateAll);
+      });
+      $("throwBtn").addEventListener("click", onThrow);
+      $("mcBtn").addEventListener("click", onMonteCarlo);
+      $("boardPreset").addEventListener("change", function () {
+        var ps = BOARD_PRESETS[this.value];
+        if (!ps) return; // カスタムは今の値のまま
+        for (var k in DIM_IDS) $(DIM_IDS[k]).value = String(ps[k]);
+        updateAll();
+      });
+      // 寸法を手で書き換えたら、一致するセットがなければ「カスタム」に切り替える
+      function syncPreset() {
+        var hit = "custom";
+        for (var name in BOARD_PRESETS) {
+          var ok = true;
+          for (var k in DIM_IDS) if (num(DIM_IDS[k]) !== BOARD_PRESETS[name][k]) ok = false;
+          if (ok) { hit = name; break; }
+        }
+        $("boardPreset").value = hit;
+      }
+      ["dRi", "dRb", "dTi", "dTo", "dDi", "dDo"].forEach(function (id) { $(id).addEventListener("input", syncPreset); });
+
+      updateAll();
+      onThrow();
+    })();
+  </script>
+</body>
+</html>
