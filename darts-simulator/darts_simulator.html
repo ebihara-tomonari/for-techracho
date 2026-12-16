@@ -89,10 +89,11 @@
     .btn-sub:hover { background: #475569; }
     .preset-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
       margin-bottom: 14px;
     }
+    @media (max-width: 760px) { .preset-grid { grid-template-columns: minmax(0, 1fr); } }
     .preset-row {
       display: flex;
       align-items: center;
@@ -175,11 +176,11 @@
       <h2>Step 1：ブレの大きさ（σ）の推定</h2>
       <div class="row">
         <label style="flex: 0 1 260px;">BULL率（%）
-          <input id="bullRate" type="number" step="0.1" value="45" />
+          <input id="bullRate" type="number" step="0.1" value="40" />
           <span class="hint">BULLを狙ったときに BULL（インナー・アウター合計）に入る割合</span>
         </label>
       </div>
-      <details open>
+      <details>
         <summary>ボード寸法（mm・中心からの半径）</summary>
         <div class="row">
           <label style="flex: 1 1 320px;">寸法セット
@@ -214,6 +215,7 @@
       <h2>Step 2 & 3：狙点の設定と着弾確率・期待値</h2>
 
       <div class="preset-caption">狙いプリセット（BULL・クリケットナンバー 20〜15）</div>
+      <div id="presetBull" class="preset-grid" style="margin-bottom: 8px;"></div>
       <div id="presetContainer" class="preset-grid"></div>
       <details style="margin-bottom: 14px;">
         <summary>それ以外のナンバー（14〜1）</summary>
@@ -795,8 +797,8 @@
       function buildPresets() {
         var types = [
           { code: "SO", label: "S外側", suffix: "シングル外側" },
-          { code: "D", label: "ダブル", suffix: "ダブル" },
-          { code: "T", label: "トリプル", suffix: "トリプル" }
+          { code: "D", label: "D", suffix: "ダブル" },
+          { code: "T", label: "T", suffix: "トリプル" }
         ];
         function addNumberRow(container, n) {
           var row = makeRow(String(n));
@@ -815,7 +817,7 @@
         var main = $("presetContainer");
         var bullRow = makeRow("BULL");
         bullRow.appendChild(makeBtn("中心", function () { setAim("BULL", 0, 0); }));
-        main.appendChild(bullRow);
+        $("presetBull").appendChild(bullRow);
         [20, 19, 18, 17, 16, 15].forEach(function (n) { addNumberRow(main, n); });
 
         // 折りたたみ：14〜1
